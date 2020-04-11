@@ -14,7 +14,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2020-04-06 23:41:32 +0100 (Mon, April 06, 2020) $"
+__dateModified__ = "$dateModified: 2020-04-11 13:23:05 +0100 (Sat, April 11, 2020) $"
 __version__ = "$Revision: 3.0.1 $"
 #=========================================================================================
 # Created
@@ -28,7 +28,7 @@ __date__ = "$Date: 2017-04-07 10:28:40 +0000 (Fri, April 07, 2017) $"
 
 from ccpn.AnalysisAssign.AnalysisAssign import Assign
 from ccpn.util.Logging import getLogger
-from ccpn.ui.gui.widgets.FileDialog import FileDialog, USERWORKINGPATH
+from ccpn.ui.gui.widgets.FileDialog import FileDialog, USERDATAPATH
 
 
 class Structure(Assign):
@@ -63,10 +63,10 @@ class Structure(Assign):
             # NBNB #FIXME if incorrect
             dialog = FileDialog(parent=self.ui.mainWindow, fileMode=FileDialog.AnyFile, text=text,
                                 acceptMode=FileDialog.AcceptOpen,
-                                preferences=self.preferences.general,
+                                preferences=self.preferences,
                                 filter=filter,
                                 initialPath=self.preferences.general.userWorkingPath,
-                                pathID=USERWORKINGPATH)
+                                pathID=USERDATAPATH)
             path = dialog.selectedFile()
             if not path:
                 return
