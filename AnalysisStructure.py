@@ -14,7 +14,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2020-04-11 13:23:05 +0100 (Sat, April 11, 2020) $"
+__dateModified__ = "$dateModified: 2020-04-16 18:06:37 +0100 (Thu, April 16, 2020) $"
 __version__ = "$Revision: 3.0.1 $"
 #=========================================================================================
 # Created
@@ -67,6 +67,7 @@ class Structure(Assign):
                                 filter=filter,
                                 initialPath=self.preferences.general.userWorkingPath,
                                 pathID=USERDATAPATH)
+            dialog._show()
             path = dialog.selectedFile()
             if not path:
                 return
