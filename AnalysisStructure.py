@@ -14,7 +14,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2021-01-12 18:00:19 +0000 (Tue, January 12, 2021) $"
+__dateModified__ = "$dateModified: 2021-01-21 17:37:14 +0000 (Thu, January 21, 2021) $"
 __version__ = "$Revision: 3.0.3 $"
 #=========================================================================================
 # Created
@@ -27,7 +27,7 @@ __date__ = "$Date: 2017-04-07 10:28:40 +0000 (Fri, April 07, 2017) $"
 
 
 from ccpn.AnalysisAssign.AnalysisAssign import Assign
-from ccpn.ui.gui.widgets.FileDialog import FileDialog, USERDATAPATH, DataFileDialog
+from ccpn.ui.gui.widgets.FileDialog import DataFileDialog
 
 
 class Structure(Assign):
@@ -59,7 +59,7 @@ class Structure(Assign):
     def loadData(self, paths=None, text=None, filter=None):
         if paths is None:
             dialog = DataFileDialog(parent=self.ui.mainWindow, acceptMode='load',
-                                    filter=filter)
+                                    fileFilter=filter)
             dialog._show()
             path = dialog.selectedFile()
             if not path:
