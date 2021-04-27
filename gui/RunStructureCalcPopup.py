@@ -29,7 +29,7 @@ __date__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 import ccpn.ui.gui.widgets.CompoundWidgets as cw
-from ccpn.ui.gui.widgets.PulldownListsForObjects import PeakListPulldown, ChemicalShiftListPulldown
+from ccpn.ui.gui.widgets.PulldownListsForObjects import PeakListPulldown, ChemicalShiftListPulldown, ChainPulldown
 from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.ListWidget import ListWidgetPair
 from ccpn.ui.gui.widgets.Label import Label
@@ -44,7 +44,7 @@ class RunStructureCalculationPopup(CcpnDialogMainWidget):
     FIXEDWIDTH = True
     FIXEDHEIGHT = False
 
-    title = 'Run Structure Calculation (Alpha)'
+    title = 'Setup Xplor Structure Calculation (Alpha)'
     def __init__(self, parent=None, mainWindow=None, title=title,  **kwds):
         super().__init__(parent, setLayout=True, windowTitle=title,
                          size=(500, 10), minimumSize=None, **kwds)
@@ -85,8 +85,15 @@ class RunStructureCalculationPopup(CcpnDialogMainWidget):
                                          grid=(row, 0), gridSpan=(1,2),
                                          showSelectName=True,
                                          minimumWidths=(0, 100),
-                                         sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
-                                                   hAlign='l',
+                                         sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,  hAlign='l',
+                                         callback=None)
+        row += 1
+        self.mcWidget = ChainPulldown(parent=self.mainWidget,
+                                         mainWindow=self.mainWindow,
+                                         grid=(row, 0), gridSpan=(1,2),
+                                         showSelectName=True,
+                                         minimumWidths=(0, 100),
+                                         sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,  hAlign='l',
                                          callback=None)
 
 
@@ -95,12 +102,14 @@ class RunStructureCalculationPopup(CcpnDialogMainWidget):
     def _populateWsFromProjectInfo(self):
         if self.project:
             self.cslWidget.selectFirstItem()
+            self.mcWidget.selectFirstItem()
             self.plsWidget._populate(self.plsWidget.leftList, self.project.peakLists)
 
 
     def _okCallback(self):
         if self.project:
             csl = self.cslWidget.getSelectedObject()
+            chain = self.mcWidget.getSelectedObject()
             plsPids = self.plsWidget.rightList.getTexts()
             if not csl:
                 MessageDialog.showWarning('', 'Select a ChemicalShift List')
@@ -108,6 +117,7 @@ class RunStructureCalculationPopup(CcpnDialogMainWidget):
             if not plsPids:
                 MessageDialog.showWarning('', 'Include at list a PeakList')
                 return
+
 
         self.accept()
 
