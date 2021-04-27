@@ -43,8 +43,6 @@ class Structure(Assign):
             # ("Load PDB", self.loadPDB, [('shortcut', 'lp')]),
             # ("Load NEF", self.loadNEF, [('shortcut', 'ln')]),
 
-            ("Run Structure Calculation", self.showRunStructureCalculationPopup, [('shortcut', 'rs')]),
-            (),
             ("Match to Molecule", self.matchToMolecule, [('shortcut', 'mo'), ('enabled', False)]),
             ("Chain(s) from Structure", self.chainsFromStructure, [('shortcut', 'cs'), ('enabled', False)]),
             (),
@@ -78,12 +76,6 @@ class Structure(Assign):
 
     def loadNEF(self):
         self.loadData(text='Load NEF File', filter='*.nef')
-
-    def showRunStructureCalculationPopup(self):
-        from ccpn.AnalysisStructure.gui.RunStructureCalcPopup import RunStructureCalculationPopup
-        popup = RunStructureCalculationPopup(mainWindow=self.ui.mainWindow)
-        popup.show()
-        popup.raise_()
 
     def matchToMolecule(self):
         pass
