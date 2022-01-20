@@ -4,7 +4,7 @@ AnalysisAssign Program
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (http://www.ccpn.ac.uk) 2014 - 2021"
+__copyright__ = "Copyright (C) CCPN project (http://www.ccpn.ac.uk) 2014 - 2022"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See http://www.ccpn.ac.uk/v3-software/downloads/license")
@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2021-11-29 16:38:10 +0000 (Mon, November 29, 2021) $"
+__dateModified__ = "$dateModified: 2022-01-20 13:16:14 +0000 (Thu, January 20, 2022) $"
 __version__ = "$Revision: 3.0.4 $"
 #=========================================================================================
 # Created
@@ -38,8 +38,8 @@ class Structure(Assign):
     def __init__(self, applicationName, applicationVersion, commandLineArguments):
         Assign.__init__(self, applicationName, applicationVersion, commandLineArguments)
 
-    def setupMenus(self):
-        super(Structure, self).setupMenus()
+    def _setupMenus(self):
+        super(Structure, self)._setupMenus()
         menuSpec = ('Structure', [
             # ("Load PDB", self.loadPDB, [('shortcut', 'lp')]),
             # ("Load NEF", self.loadNEF, [('shortcut', 'ln')]),
@@ -54,7 +54,7 @@ class Structure(Assign):
             (),
             ("Submit to wwPDB", self.submitToWWPDB, [('shortcut', 'sw'), ('enabled', False)]),
             ])
-        self.addApplicationMenuSpec(menuSpec, position=4)
+        self._addApplicationMenuSpec(menuSpec, position=4)
 
     # def loadData(self, paths=None, text=None, filter=None):
     #     if paths is None:
