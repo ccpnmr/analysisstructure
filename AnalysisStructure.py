@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-01-20 13:16:14 +0000 (Thu, January 20, 2022) $"
+__dateModified__ = "$dateModified: 2022-01-21 19:10:47 +0000 (Fri, January 21, 2022) $"
 __version__ = "$Revision: 3.0.4 $"
 #=========================================================================================
 # Created
@@ -26,17 +26,20 @@ __date__ = "$Date: 2017-04-07 10:28:40 +0000 (Fri, April 07, 2017) $"
 # Start of code
 #=========================================================================================
 
-
+from ccpn.framework.Version import applicationVersion
+from ccpn.framework.Application import AnalysisStructure
 from ccpn.AnalysisAssign.AnalysisAssign import Assign
 from ccpn.ui.gui.widgets.FileDialog import DataFileDialog
 
 
 class Structure(Assign):
-    """Root class for Structure application
+    """Root class for the AnalysisStructure application
     """
+    applicationName = AnalysisStructure
+    applicationVersion = applicationVersion
 
-    def __init__(self, applicationName, applicationVersion, commandLineArguments):
-        Assign.__init__(self, applicationName, applicationVersion, commandLineArguments)
+    # def __init__(self, commandLineArguments):
+    #     Assign.__init__(self, commandLineArguments)
 
     def _setupMenus(self):
         super(Structure, self)._setupMenus()
@@ -54,29 +57,7 @@ class Structure(Assign):
             (),
             ("Submit to wwPDB", self.submitToWWPDB, [('shortcut', 'sw'), ('enabled', False)]),
             ])
-        self._addApplicationMenuSpec(menuSpec, position=4)
-
-    # def loadData(self, paths=None, text=None, filter=None):
-    #     if paths is None:
-    #         dialog = DataFileDialog(parent=self.ui.mainWindow, acceptMode='load',
-    #                                 fileFilter=filter)
-    #         dialog._show()
-    #         path = dialog.selectedFile()
-    #         if not path:
-    #             return
-    #         paths = [path]
-    #
-    #     elif isinstance(paths, str):
-    #         paths = [paths]
-    #
-    #     for path in paths:
-    #         self.project.loadData(path)
-    #
-    # def loadPDB(self):
-    #     self.loadData(text='Load PDB File', filter='*.pdb')
-    #
-    # def loadNEF(self):
-    #     self.loadData(text='Load NEF File', filter='*.nef')
+        self._addApplicationMenuSpec(menuSpec)
 
     def matchToMolecule(self):
         pass
