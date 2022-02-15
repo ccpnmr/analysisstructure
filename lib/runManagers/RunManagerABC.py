@@ -20,7 +20,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-15 15:12:30 +0000 (Tue, February 15, 2022) $"
+__dateModified__ = "$dateModified: 2022-02-15 15:53:09 +0000 (Tue, February 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -53,7 +53,7 @@ class RunManagerABC(CcpNmrJson):
 
     _JSON_FILE = 'runManager.json'
     _INPUT_NEF_PATH = 'input.nef'
-    _SCRIPT_PATH = 'script'
+    _SCRIPT_PATH = 'script.sh'
 
     classVersion = 3.1
     saveAllTraitsToJson = True

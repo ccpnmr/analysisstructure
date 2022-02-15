@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-15 15:12:30 +0000 (Tue, February 15, 2022) $"
+__dateModified__ = "$dateModified: 2022-02-15 15:53:09 +0000 (Tue, February 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -31,8 +31,8 @@ __date__ = "$Date: 2020-02-10 10:28:41 +0000 (Thu, February 10, 2022) $"
 #=========================================================================================
 
 import sys
+from distutils.dir_util import copy_tree
 
-from ccpn.util.traits.CcpNmrJson import Constants, update, CcpNmrJson
 from ccpn.util.traits.CcpNmrTraits import \
     Unicode, Dict, List, V3ObjectList, V3Object, Bool, CPath, Int
 from ccpn.util.Logging import getLogger
@@ -117,6 +117,15 @@ class XplorNihRunManager(RunManagerABC):
         else:
             return self._xplorRootDirectory /  'eginput' / 'pasd' / 'nef'
 
+    @property
+    def _spectrumNames(self) -> str:
+        """:return a string with the spectrum names corresponding to the current peakLists
+        Used for generating the xplor-script
+        """
+        _spectrumNames = [pl.spectrum.name for pl in self.peakLists]
+        # convert to a single string of names
+        return ' '.join(_spectrumNames)
+
     #-------------------------------------------------------------------------------
 
     def setupCalculation(self):
@@ -137,15 +146,13 @@ class XplorNihRunManager(RunManagerABC):
         else:
             getLogger().warning('Directory "%s" does not exists, cannot copy template files' % self._xplorFilesDirectory)
 
-        # # step 3
-        # _script = self._writeXplorScript()
+        # step 3
+        _script = self._writeXplorScript()
 
-        #
         # # step 4
         # editTalosSH(self.runPath)
 
         self.setupDone = True
-
 
     def cleanup(self):
         """Cleans up the resulting Xplor-generated files into a directory structure
@@ -169,40 +176,16 @@ class XplorNihRunManager(RunManagerABC):
             # optionally define a non-default relative path of the script; i.e. just the filename
             self.scriptPath = scriptPath
 
-        _readme = self.runPath / 'README'
-        if not _readme.exists():
-            raise RuntimeError('File "%s" does not exist' % _readme)
-        with _readme.open(mode='r') as fp:
-            lines = fp.readlines()
-
-        _spectrumNames = [pl.spectrum.name for pl in self.peakLists]
-        _spectrumNamesString = '  '.join(_spectrumNames)
-
         _scriptPath = self.runPath / self.scriptPath
-
         with _scriptPath.open(mode='w') as fp:
-
-            fp.write("alias xplor = '%s'\n" % self._xplorPath)
-            fp.write("alias talosn = '%s'\n" % self._talosnPath)
-
-            # Now process all the lines of the script
-            for line in lines:
-
-                if "name=CCPN_H1GI_clean" in line:
-                    line = line.replace('CCPN_H1GI_clean', self.project.name)
-
-                elif 'CNOESY-173`3` 3dNOESY-182`3`' in line:
-                    line = line.replace('CNOESY-173`3` 3dNOESY-182`3`', _spectrumNamesString)
-
-                fp.write(line)
+            fp.write(self._getScript())
 
         return _scriptPath
 
-XplorNihRunManager.register()
-
-
-
-_xplorScript = f"""
+    def _getScript(self):
+        """:return The xplor_nih script
+        """
+        return f"""
 #!/bin/sh
 
 # An example of performing a PASD calculation from  NEF-formatted input
@@ -212,20 +195,21 @@ _xplorScript = f"""
 # shells. The full procedure can be run using the command
 #  sh README
 #  
+alias xplor = '{self._xplorPath}'
+alias talosn = '{self._talosnPath}'
 
 #    Procedure
-
 #
 #  specify the prefix of the input NEF filename (portion without .nef)
 
-  name={self.nefInputPath}
+  name={self.nefInputPath.stem}
 
 # 
 # 1) Generate Talos-N torsion angle restraints from chemical shifts.
 
-  ./runTalos.sh {self.nefInputPath}.nef
+  ./runTalos.sh ${{name}}.nef
 
-# This generates {self.nefInputPath}_new.nef, which should be used for the 
+# This generates ${{name}}_new.nef, which should be used for the 
 # the PASD structure calculation.
 #
 
@@ -235,22 +219,22 @@ _xplorScript = f"""
 
 pyXplor <<EOF
 from nefTools import *
-nef = readNEF('{self.nefInputPath}.nef') 
-print("%25s %6s"%("Spectrum Name","Num Peaks"))
-for n in getBlockNames(nef,'spectrum'):
-    print("%25s %6d" %(n,len(getBlock(nef,'spectrum',n).nef_peak.index)))
+nef = readNEF('{{name}}.nef') 
+print("%25s %6s" % ("Spectrum Name", "Num Peaks"))
+for n in getBlockNames(nef, 'spectrum'):
+    print("%25s %6d" %(n, len(getBlock(nef,'spectrum',n).nef_peak.index)))
 EOF
 
 #
 #  Choose spectrum names to use
 
-  spectra='{spectrumNamesString}'
+  spectra='{self._spectrumNames}'
 
 # 
 # 3) Run initMatch3d. The second argument given to the initMatch scripts is the
 # name of the spectrum in the NEF file.
 
-for spectrum in $spectra; do xplor initMatch3d.py ${name}.nef $spectrum; done
+for spectrum in $spectra; do xplor initMatch3d.py ${{name}}.nef $spectrum; done
 
 # initMatch3d.py should work for 3D spectra. It does not yet support 2D or
 # 4D spectra- making this change is not difficult.
@@ -259,7 +243,7 @@ for spectrum in $spectra; do xplor initMatch3d.py ${name}.nef $spectrum; done
 # 4) Run jointFilter - generate initial assignment likelihoods based on
 # possible assignment connectivities.
 
-xplor jointFilter.py ${name}.nef $spectra
+xplor jointFilter.py ${{name}}.nef $spectra
 
 # this generates *_pass2.peaks and *_pass2.shiftAssignments
 
@@ -269,13 +253,13 @@ xplor jointFilter.py ${name}.nef $spectra
 # calculation these values are gradually switched over to being based solely
 # on structure-based values.
 
-  xplor -parallel pass2.py ${name}_new.nef $spectra
+  xplor -parallel pass2.py ${{name}}_new.nef $spectra
 
 # 
 # 6) update assignment likelihoods based on the 50 lowest energy structures
 # from the previous calculation.
 
-  xplor summarize_pass2.py ${name}_new.nef $spectra
+  xplor summarize_pass2.py ${{name}}_new.nef $spectra
 
 # this generates *_pass3.peaks and *_pass3.shiftAssignments
 
@@ -283,19 +267,19 @@ xplor jointFilter.py ${name}.nef $spectra
 # 
 # 7) Second pass of structure calculation
 
-  xplor -parallel pass3.py ${name}_new.nef $spectra
+  xplor -parallel pass3.py ${{name}}_new.nef $spectra
 
 # 
 # 8) generate final assignment likelihoods based on the 50 lowest energy 
 # pass3 structures.
 
-  xplor summarize_pass3.py ${name}_new.nef $spectra
+  xplor summarize_pass3.py ${{name}}_new.nef $spectra
 
 # 
 # 9) write out a new NEF file using distance restraints from the PASD
 # calculation and TalosN dihedral restraints.
 
-  xplor makeNEF.py ${name}_new.nef $spectra
+  xplor makeNEF.py ${{name}}_new.nef $spectra
 
 # this creates the file out.nef, containing distance restraints from the
 # PASD calculation in addition to the Talos-N dihedral restraints.
@@ -312,3 +296,5 @@ xplor jointFilter.py ${name}.nef $spectra
 # assignments determined by PASD is sufficient, and that the precision of
 # the structures calculated by fold.py is an acceptable (small) value.
 """
+
+XplorNihRunManager.register()
