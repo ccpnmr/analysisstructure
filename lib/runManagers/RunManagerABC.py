@@ -20,7 +20,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-15 15:53:09 +0000 (Tue, February 15, 2022) $"
+__dateModified__ = "$dateModified: 2022-02-15 16:50:35 +0000 (Tue, February 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -98,12 +98,14 @@ class RunManagerABC(CcpNmrJson):
                                     info='flag to indicate if setup has been done'
     )
 
-    def __init__(self, project):
+    def __init__(self, project, runName='run', runId=1):
         """
         :param project: the project instance
         """
         super().__init__()
         self.runType = self._RUN_TYPE
+        self.runName = runName
+        self.runId = runId
         self._project = project
         self._runPath = None
 
@@ -185,9 +187,10 @@ class RunManagerABC(CcpNmrJson):
 
     #-------------------------------------------------------------------------------
 
-    def setupCalculation(self):
+    def setupCalculation(self) -> Path:
         """This sets up the calculation;
         Needs Sub-classing
+        :return The absolute path to the run directory
         """
         raise NotImplemented('requires subclassing')
 

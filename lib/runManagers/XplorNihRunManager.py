@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-15 15:53:09 +0000 (Tue, February 15, 2022) $"
+__dateModified__ = "$dateModified: 2022-02-15 16:50:35 +0000 (Tue, February 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -71,14 +71,17 @@ class XplorNihRunManager(RunManagerABC):
      )
 
 
-    def __init__(self, project):
+    def __init__(self, project, **kwds):
         """
         :param project: the project instance
         """
-        super().__init__(project=project)
+        super().__init__(project=project, **kwds)
+
+        #TODO: check for minimal xplor version
 
         #xplor_nih specific
-        if (_path := getPreferences().get(XPLOR_NIH_PATH)) is not None:
+        if (_path := getPreferences().get(XPLOR_NIH_PATH)) is not None and \
+            len(_path) > 0:
 
             _path = aPath(_path)
             self._xplorPath = _path
@@ -91,7 +94,8 @@ class XplorNihRunManager(RunManagerABC):
 
 
         # Path for TalosN executable (depending where the calculation is run).
-        if (_path := getPreferences().get(TALOS_PATH)) is not None:
+        if (_path := getPreferences().get(TALOS_PATH)) is not None and \
+            len(_path) > 0:
 
             _path = aPath(_path)
             self._talosnPath = _path
@@ -128,31 +132,42 @@ class XplorNihRunManager(RunManagerABC):
 
     #-------------------------------------------------------------------------------
 
-    def setupCalculation(self):
-        """This sets up the xplor_nih calculation
+    def setupCalculation(self) -> Path:
+        """This sets up the xplor_nih structure calculation;
+        :return The absolute path to the run directory
         """
+        logger = getLogger()
+
         if self._xplorPath is None:
             raise RuntimeError('Undefined xplor_nih path')
 
+        if self._talosnPath is None:
+            raise RuntimeError('Undefined talosN path')
+
         # Create a new directory with a time stamp
-        self.fetchDirectory(useTimeStamp=True)
+        _runPath = self.fetchDirectory(useTimeStamp=True)
 
         # step 1; create the Nef input file
         _nefInputPath = self.writeNefInputFile()
 
-        # step 2; copy files from xplor_nih directory to the working  directory
+        # step 2; copy files from xplor_nih directory to the working directory
         if self._xplorFilesDirectory.exists():
             copy_tree(self._xplorFilesDirectory.asString(), self.runPath.asString())
         else:
-            getLogger().warning('Directory "%s" does not exists, cannot copy template files' % self._xplorFilesDirectory)
+            logger.warning('Directory "%s" does not exists, cannot copy template files' % self._xplorFilesDirectory)
 
-        # step 3
-        _script = self._writeXplorScript()
+        # step 3: write xplor_nih scipt
+        _xplorScript = self._writeXplorScript()
+        logger.debug('Created script "%s"' % _xplorScript)
 
-        # # step 4
-        # editTalosSH(self.runPath)
+        # step 4: write the talosN script
+        _talosScript = self._writeTalosScript()
+        logger.debug('Created script "%s"' % _talosScript)
 
+        getLogger().info('Setup calculation directory %s' % self.runPath)
         self.setupDone = True
+
+        return _runPath
 
     def cleanup(self):
         """Cleans up the resulting Xplor-generated files into a directory structure
@@ -167,9 +182,9 @@ class XplorNihRunManager(RunManagerABC):
         self.cleanupDone = True
 
     def _writeXplorScript(self, scriptPath=None) -> Path:
-        """use the README file to convert to a xplor-script
+        """Generate (from template) and write a xplor-script
         :param scriptPath: optional relative path name for script
-        :return The abolute path to script as a Path instance
+        :return The absolute path to script as a Path instance
         """
 
         if scriptPath is not None:
@@ -178,15 +193,24 @@ class XplorNihRunManager(RunManagerABC):
 
         _scriptPath = self.runPath / self.scriptPath
         with _scriptPath.open(mode='w') as fp:
-            fp.write(self._getScript())
+            fp.write(self._getXplorScript())
 
         return _scriptPath
 
-    def _getScript(self):
+    def _writeTalosScript(self) -> Path:
+        """Generate (from template) and write a talos-script
+        :return The absolute path to script as a Path instance
+        """
+        _scriptPath = self.runPath / 'runTalos.sh'
+        with _scriptPath.open(mode='w') as fp:
+            fp.write(self._getTalosScript())
+
+        return _scriptPath
+
+    def _getXplorScript(self):
         """:return The xplor_nih script
         """
-        return f"""
-#!/bin/sh
+        return f"""#!/bin/sh
 
 # An example of performing a PASD calculation from  NEF-formatted input
 #
@@ -295,6 +319,36 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # When run, the script validateFold.sh validates that the number of long-range
 # assignments determined by PASD is sufficient, and that the precision of
 # the structures calculated by fold.py is an acceptable (small) value.
+"""
+
+    def _getTalosScript(self):
+        """Get the talos script
+        """
+        return f"""#!/bin/sh
+
+nefFilename=$1
+TALOSN={self._talosnPath}
+numProcessors=1 # I found that a value > 1 causes crashes, irreproducibility
+
+if [ ! -f "$1" ]; then
+    echo "usage: $0 <file.nef>"
+    echo "  creates file_new.nef"
+    exit 1
+fi
+
+if [ -z "`which $TALOSN 2>/dev/null`" ]; then
+    echo "Error: Could not find program named $TALOSN"
+    exit 1
+fi
+
+#Q: H or HN for amide proteins? - doesn't seem to matter
+
+./genTalosNInput.py $nefFilename
+
+#talos spits messages to stderr - redirect to stdout
+$TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
+
+./talosToNEF.py $nefFilename pred.tab predAll.tab         
 """
 
 XplorNihRunManager.register()
