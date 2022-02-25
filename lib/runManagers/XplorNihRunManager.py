@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-15 16:50:35 +0000 (Tue, February 15, 2022) $"
+__dateModified__ = "$dateModified: 2022-02-25 12:45:04 +0000 (Fri, February 25, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -42,6 +42,8 @@ from ccpn.AnalysisStructure.lib.runManagers.RunManagerABC import RunManagerABC
 from ccpn.framework.Preferences import getPreferences, \
     XPLOR_NIH_PATH, TALOS_PATH, CYANA_PATH, ARIA_PATH
 
+from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking
+
 
 class XplorNihRunManager(RunManagerABC):
     """
@@ -57,6 +59,12 @@ class XplorNihRunManager(RunManagerABC):
     )
 
     cleanupDone = Bool(default_value=False).tag(info='flag to indicate if cleanup has been done'
+    )
+
+    violationDone = Bool(default_value=False).tag(info='flag to indicate if violation analysis has been done'
+    )
+
+    ensembleDone = Bool(default_value=False).tag(info='flag to indicate if ensemble has been generated'
     )
 
     # program-defs; don't save these to json
@@ -122,6 +130,24 @@ class XplorNihRunManager(RunManagerABC):
             return self._xplorRootDirectory /  'eginput' / 'pasd' / 'nef'
 
     @property
+    def _xplorBinDirectory(self):
+        """:return the xplor bin directory; or None if self._xplorPath is undefined
+        """
+        if self._xplorPath is None:
+            return None
+        else:
+            return self._xplorRootDirectory /  'bin'
+
+    @property
+    def _ens2pdb(self):
+        """:return the end2pdb script; or None if self._xplorPath is undefined
+        """
+        if self._xplorPath is None:
+            return None
+        else:
+            return self._xplorBinDirectory / 'ens2pdb'
+
+    @property
     def _spectrumNames(self) -> str:
         """:return a string with the spectrum names corresponding to the current peakLists
         Used for generating the xplor-script
@@ -164,13 +190,51 @@ class XplorNihRunManager(RunManagerABC):
         _talosScript = self._writeTalosScript()
         logger.debug('Created script "%s"' % _talosScript)
 
-        getLogger().info('Setup calculation directory %s' % self.runPath)
+        getLogger().info('Setup calculation directory %s; please execute in script in terminal' % self.runPath)
         self.setupDone = True
 
         return _runPath
 
-    def cleanup(self):
-        """Cleans up the resulting Xplor-generated files into a directory structure
+    def _cleanupXplor(self):
+        """Cleans up the xplor files; puts in more structured directories
+        """
+        pass1 = self.runPath.fetchDir('pass1')
+        pass2 = self.runPath.fetchDir / 'pass2'
+        pass3 = self.runPath.fetchDir / 'pass3'
+        fold = self.runPath.fetchDir / 'fold'
+        # ...
+
+        for path in self.runPath.glob('pass1_*'):
+            newPath = pass1 / path.name
+            path.rename(newPath)
+
+        for path in self.runPath.glob('pass2_*'):
+            newPath = pass2 / path.name
+            path.rename(newPath)
+
+        for path in self.runPath.glob('pass3_*'):
+            newPath = pass3 / path.name
+            path.rename(newPath)
+
+        self.cleanupDone = True
+
+    def _makeEnsemble(self):
+        """Make an ensemble of the output files
+        """
+        if not self.cleanupDone:
+            raise RuntimeError('Trying to make ensemble before cleanup')
+
+        self.ensembleDone = True
+
+    def _runViolationAnalysisScript(self):
+        """Run Garys violation analysis script
+        """
+
+        self.violationDone = True
+
+    def processCalculation(self):
+        """Process the resulting Xplor-generated files;
+        includes cleanup, violation analysis and ensemble generation
         """
         if not self.setupDone:
             raise RuntimeError('Setup was not done')
@@ -178,8 +242,9 @@ class XplorNihRunManager(RunManagerABC):
             raise RuntimeError('Cleanup was already done')
 
         # do whatever is needed
-
-        self.cleanupDone = True
+        self._cleanupXplor()
+        self._runViolationAnalysisScript()
+        self._makeEnsemble()
 
     def _writeXplorScript(self, scriptPath=None) -> Path:
         """Generate (from template) and write a xplor-script
@@ -195,6 +260,8 @@ class XplorNihRunManager(RunManagerABC):
         with _scriptPath.open(mode='w') as fp:
             fp.write(self._getXplorScript())
 
+        _scriptPath.chmod(0o755)
+
         return _scriptPath
 
     def _writeTalosScript(self) -> Path:
@@ -204,6 +271,8 @@ class XplorNihRunManager(RunManagerABC):
         _scriptPath = self.runPath / 'runTalos.sh'
         with _scriptPath.open(mode='w') as fp:
             fp.write(self._getTalosScript())
+
+        _scriptPath.chmod(0o755)
 
         return _scriptPath
 
