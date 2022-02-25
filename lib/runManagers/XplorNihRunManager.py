@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-25 12:45:04 +0000 (Fri, February 25, 2022) $"
+__dateModified__ = "$dateModified: 2022-02-25 12:49:48 +0000 (Fri, February 25, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -198,20 +198,20 @@ class XplorNihRunManager(RunManagerABC):
     def _cleanupXplor(self):
         """Cleans up the xplor files; puts in more structured directories
         """
-        pass1 = self.runPath.fetchDir('pass1')
-        pass2 = self.runPath.fetchDir / 'pass2'
-        pass3 = self.runPath.fetchDir / 'pass3'
         fold = self.runPath.fetchDir / 'fold'
         # ...
 
+        pass1 = self.runPath.fetchDir('pass1')
         for path in self.runPath.glob('pass1_*'):
             newPath = pass1 / path.name
             path.rename(newPath)
 
+        pass2 = self.runPath.fetchDir / 'pass2'
         for path in self.runPath.glob('pass2_*'):
             newPath = pass2 / path.name
             path.rename(newPath)
 
+        pass3 = self.runPath.fetchDir / 'pass3'
         for path in self.runPath.glob('pass3_*'):
             newPath = pass3 / path.name
             path.rename(newPath)
