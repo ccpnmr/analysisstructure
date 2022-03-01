@@ -218,6 +218,6 @@ class RunManagerABC(CcpNmrJson):
 
         self.project.exportNef(path=_nefPath,
                                overwriteExisting=True, skipPrefixes=['ccpn'],
-                               expandSelection=False, includeOrphans=False,
+                               expandSelection=False, includeOrphans=True,
                                pidList=_pidList)
         return _nefPath
