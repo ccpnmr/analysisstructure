@@ -811,8 +811,8 @@ class XplorNihRunManager(RunManagerABC):
 # shells. The full procedure can be run using the command
 #  sh README
 #  
-alias xplor = '{self._xplorPath}'
-alias talosn = '{self._talosnPath}'
+alias xplor='{self._xplorPath}'
+alias talosn='{self._talosnPath}'
 
 #    Procedure
 #
