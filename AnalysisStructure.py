@@ -4,19 +4,19 @@ AnalysisAssign Program
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (http://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
-__licence__ = ("CCPN licence. See http://www.ccpn.ac.uk/v3-software/downloads/license")
+__licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
                  "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-02-02 10:17:25 +0000 (Wed, February 02, 2022) $"
-__version__ = "$Revision: 3.0.4 $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-03-07 10:52:16 +0000 (Mon, March 07, 2022) $"
+__version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -56,6 +56,16 @@ class Structure(Assign):
             ("Validate Restraints", self.validateRestraints, [('shortcut', 'vr'), ('enabled', False)]),
             (),
             ("Submit to wwPDB", self.submitToWWPDB, [('shortcut', 'sw'), ('enabled', False)]),
+            (),
+            ("Restricted Peak Pick", self._restrictedeakPickCallback, [('enabled', False)]),
+            ("Remove Diagonal Peaks", self._rmoveDiagonalPeaksCallback, [('enabled', False)]),
+            (),
+            ("Set up XPLOR Structure Calculation", self._setupXPLORCalculationCallback, [('enabled', False)]),
+            ("Process XPLOR Calculation Results", self._processXPLORCalculationCallback, [('enabled', False)]),
+            ("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, [('enabled', False)]),
+            (),
+            ("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, [('enabled', True)]),
+            ("Import wwPDB Validation Report", self._importWWPDBValidationCallback, [('enabled', False)]),
             ])
         self._addApplicationMenuSpec(menuSpec)
 
@@ -75,4 +85,29 @@ class Structure(Assign):
         pass
 
     def submitToWWPDB(self):
+        pass
+
+    def _restrictedeakPickCallback(self):
+        pass
+
+    def _rmoveDiagonalPeaksCallback(self):
+        pass
+
+    def _setupXPLORCalculationCallback(self):
+        pass
+
+    def _processXPLORCalculationCallback(self):
+        pass
+
+    def _splitAcceptedRejectedPeaksCallback(self):
+        pass
+
+    def _createRestraintAnalysisResultsCallback(self, position='top', relativeTo=None):
+        """Display the Create Restraint Analysis Results Plugin
+        """
+        from ccpn.plugins.ViolationResults import ViolationResultsPlugin
+
+        self.ui.mainWindow.startPlugin(ViolationResultsPlugin)
+
+    def _importWWPDBValidationCallback(self):
         pass
