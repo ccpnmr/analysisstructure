@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-07 10:52:16 +0000 (Mon, March 07, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-07 22:02:01 +0000 (Mon, March 07, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -29,7 +29,6 @@ __date__ = "$Date: 2017-04-07 10:28:40 +0000 (Fri, April 07, 2017) $"
 from ccpn.framework.Version import applicationVersion
 from ccpn.framework.Application import ANALYSIS_STRUCTURE
 from ccpn.AnalysisAssign.AnalysisAssign import Assign
-from ccpn.ui.gui.widgets.FileDialog import DataFileDialog
 
 
 class Structure(Assign):
@@ -60,8 +59,8 @@ class Structure(Assign):
             ("Restricted Peak Pick", self._restrictedeakPickCallback, [('enabled', False)]),
             ("Remove Diagonal Peaks", self._rmoveDiagonalPeaksCallback, [('enabled', False)]),
             (),
-            ("Set up XPLOR Structure Calculation", self._setupXPLORCalculationCallback, [('enabled', False)]),
-            ("Process XPLOR Calculation Results", self._processXPLORCalculationCallback, [('enabled', False)]),
+            ("Set up XPLOR_NIH Structure Calculation", self._setupXPLORCalculationCallback, [('enabled', True)]),
+            ("Process XPLOR_NIH Calculation Results", self._processXPLORCalculationCallback, [('enabled', True)]),
             ("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, [('enabled', False)]),
             (),
             ("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, [('enabled', True)]),
@@ -94,10 +93,14 @@ class Structure(Assign):
         pass
 
     def _setupXPLORCalculationCallback(self):
-        pass
+        from ccpn.AnalysisStructure.gui.SetupXplorStructureCalcPopup import SetupXplorStructureCalculationPopup
+        popup = SetupXplorStructureCalculationPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
+        popup.exec()
 
     def _processXPLORCalculationCallback(self):
-        pass
+        from ccpn.AnalysisStructure.gui.ProcessXplorStructureCalculationPopup import ProcessXplorCalculationFolderPopup
+        popup = ProcessXplorCalculationFolderPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
+        popup.exec()
 
     def _splitAcceptedRejectedPeaksCallback(self):
         pass

@@ -19,8 +19,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-02-25 12:54:53 +0000 (Fri, February 25, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-07 22:02:01 +0000 (Mon, March 07, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -74,8 +74,8 @@ class RunManagerABC(CcpNmrJson):
     )
 
     # data-related attributes
-    _project = V3Object(allow_none=False).tag(
-                                    info='The Project instance'
+    _project = V3Object(allow_none=True).tag(
+                                    info='The Project instance; for reference'
     )
     peakLists = V3ObjectList(default_value=[]).tag(
                                     info='The list of peakList objects used in the structure calculation run'
@@ -117,7 +117,7 @@ class RunManagerABC(CcpNmrJson):
     def _getDirName(self) -> str:
         """Create a directory name from the current settings of runType, runName, runId and
         timestamp"""
-        _dirName = '%s-%s-%s' % (self.runType, self.runName, self.runId)
+        _dirName = '%s-%s' % (self.runName, self.runId)
         if self._timeStamp is not None:
             _dirName += '-' + self._timeStamp
         return _dirName
@@ -131,7 +131,7 @@ class RunManagerABC(CcpNmrJson):
         if self._runPath is not None:
             return aPath(self._runPath)
         else:
-            return self.project.application.dataPath / self._getDirName()
+            return self.project.application.dataPath / self.runType / self._getDirName()
 
     def fetchDirectory(self, useTimeStamp=True) -> Path:
         """Fetch (i.e. get or create if needed) the directory defined by current settings,
@@ -144,7 +144,10 @@ class RunManagerABC(CcpNmrJson):
         if useTimeStamp:
             self._timeStamp = timeStamp()
 
-        self._runPath = None
+        # This assures the data/runType directory exists; run will be generated there
+        self.project.application.dataPath.fetchDir(self.runType)
+
+        self._runPath = None # This "resets" the runPath, and a new new will be generated
         runPath = self.runPath
         if not runPath.exists():
             runPath.mkdir()
@@ -179,7 +182,11 @@ class RunManagerABC(CcpNmrJson):
         if not path.exists():
             raise FileNotFoundError('Json file "%s" does not exist' % path)
 
+        _project = self._project
         self.restore(path.asString())  # This restores the data from path
+        if self._project is None:  # This occurs when importing from another project
+            getLogger().warning("Project appears to have changed!")
+            self._project = _project
         self._runPath = runPath
 
     def __str__(self):
