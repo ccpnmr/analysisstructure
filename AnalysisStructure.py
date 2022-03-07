@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Luca Mureddu $"
-__dateModified__ = "$dateModified: 2022-03-07 12:39:18 +0000 (Mon, March 07, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-03-07 13:44:33 +0000 (Mon, March 07, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -57,7 +57,7 @@ class Structure(Assign):
             (),
             ("Submit to wwPDB", self.submitToWWPDB, [('shortcut', 'sw'), ('enabled', False)]),
             (),
-            ("Restricted Peak Pick", self._restrictedeakPickCallback, [('enabled', False)]),
+            ("Restricted Peak Pick", self._restrictedPeakPickCallback, [('enabled', True)]),
             ("Remove Diagonal Peaks", self._removeDiagonalPeaksCallback, [('enabled', True)]),
             (),
             ("Set up XPLOR Structure Calculation", self._setupXPLORCalculationCallback, [('enabled', False)]),
@@ -87,11 +87,12 @@ class Structure(Assign):
     def submitToWWPDB(self):
         pass
 
-    def _restrictedeakPickCallback(self):
+    def _restrictedPeakPickCallback(self):
         pass
 
     def _removeDiagonalPeaksCallback(self):
         from ccpn.AnalysisStructure.gui.popups.DeleteDiagonalPeaksPopup import DeleteDiagonalPeaksPopup
+
         popup = DeleteDiagonalPeaksPopup(mainWindow=self.ui.mainWindow)
         popup.show()
         popup.raise_()
