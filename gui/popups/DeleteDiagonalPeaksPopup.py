@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Luca Mureddu $"
-__dateModified__ = "$dateModified: 2022-03-07 12:39:18 +0000 (Mon, March 07, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-03-07 13:10:42 +0000 (Mon, March 07, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -36,12 +36,13 @@ from ccpn.ui.gui.widgets.MessageDialog import showWarning
 import ccpn.ui.gui.widgets.CompoundWidgets as cw
 from ccpn.ui.gui.widgets.PulldownListsForObjects import SpectrumPulldown, PeakListPulldown
 
+
 DefaultTolerance = 0.05
 DefaultIsotopeCodes = '1H'
-PriorityExpTypeSpectra = ['H[C]_H.through-space'] # show first on the list spectra with this ExpType
+PriorityExpTypeSpectra = ['H[C]_H.through-space']  # show first on the list spectra with this ExpType
+
 
 class DeleteDiagonalPeaksPopup(CcpnDialog):
-
 
     def __init__(self, parent=None, mainWindow=None, strip=None, title='Delete Diagonal Peaks', **kw):
         CcpnDialog.__init__(self, parent, setLayout=True, windowTitle=title, **kw)
@@ -52,7 +53,7 @@ class DeleteDiagonalPeaksPopup(CcpnDialog):
         self._createWidget()
 
     def _createWidget(self):
-        n=0
+        n = 0
         self.spectraPullDownCW = SpectrumPulldown(self, mainWindow=self.mainWindow,
                                                   callback=self._spectrumSelectionCallback,
                                                   grid=(n, 0))
@@ -81,10 +82,9 @@ class DeleteDiagonalPeaksPopup(CcpnDialog):
         spectrum = self.project.getByPid(selected)
         if spectrum is not None:
             for pl in spectrum.peakLists:
-               plPids.append(pl.pid)
+                plPids.append(pl.pid)
         self.peakListPullDown.setData(plPids)
         self._selectLastPeakList()
-
 
     def _selectSpectraByPriority(self):
 
@@ -96,7 +96,9 @@ class DeleteDiagonalPeaksPopup(CcpnDialog):
                 prioritySpectraPids.append(sp.pid)
             elif sp.dimensionCount > 2:
                 prioritySpectraPids.append(sp.pid)
-        self.spectraPullDown.select(prioritySpectraPids[-1])
+
+        if prioritySpectraPids:
+            self.spectraPullDown.select(prioritySpectraPids[-1])
 
     def _filterPeakLists(self, pids):
         """
@@ -112,9 +114,8 @@ class DeleteDiagonalPeaksPopup(CcpnDialog):
         return filteredPids
 
     def _selectLastPeakList(self):
-        plPids = self.peakListPullDownCW.getTexts()
-        self.peakListPullDown.select(plPids[-1])
-
+        if (plPids := self.peakListPullDownCW.getTexts()):
+            self.peakListPullDown.select(plPids[-1])
 
     def _okButton(self):
         """
@@ -127,7 +128,7 @@ class DeleteDiagonalPeaksPopup(CcpnDialog):
             # # Find the 1H (ie. the diagonal) diagonal dimensions that we want to compare
             dims = [dimIdx for dimIdx, ic in zip(spectrum.dimensionIndices, spectrum.isotopeCodes) if ic == DefaultIsotopeCodes]
             # For the 13-noesy, the result of the prevous line would be:  [0,1]
-            if len(dims) ==  2:
+            if len(dims) == 2:
                 dimIdx_1, dimIdx_2 = dims[0], dims[1]
                 peaksToDelete = []
                 for peak in pl.peaks:
@@ -142,9 +143,10 @@ class DeleteDiagonalPeaksPopup(CcpnDialog):
 
 if __name__ == "__main__":
     from ccpn.ui.gui.widgets.Application import TestApplication
+
+
     app = TestApplication()
-    popup = DeleteDiagonalPeaksPopup()#mainWindow=mainWindow)
+    popup = DeleteDiagonalPeaksPopup()  #mainWindow=mainWindow)
     popup.show()
     popup.raise_()
     # app.start()
-
