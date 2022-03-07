@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-07 13:44:33 +0000 (Mon, March 07, 2022) $"
+__modifiedBy__ = "$modifiedBy: Luca Mureddu $"
+__dateModified__ = "$dateModified: 2022-03-07 15:08:39 +0000 (Mon, March 07, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -88,11 +88,17 @@ class Structure(Assign):
         pass
 
     def _restrictedPeakPickCallback(self):
-        pass
+        from ccpn.ui.gui.widgets.MessageDialog import showWarning
+        from ccpn.AnalysisStructure.gui.popups.RestrictedPeakPickPopup import RestrictedPeakPickPopup
+        if len(self.current.peaks)==0:
+            showWarning('No current peaks', 'Select peak(s) to start Restricted Peak Pick on a target spectrum.')
+            return
+        popup = RestrictedPeakPickPopup(mainWindow=self.ui.mainWindow)
+        popup.show()
+        popup.raise_()
 
     def _removeDiagonalPeaksCallback(self):
         from ccpn.AnalysisStructure.gui.popups.DeleteDiagonalPeaksPopup import DeleteDiagonalPeaksPopup
-
         popup = DeleteDiagonalPeaksPopup(mainWindow=self.ui.mainWindow)
         popup.show()
         popup.raise_()
