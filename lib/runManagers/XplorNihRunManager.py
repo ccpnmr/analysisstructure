@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-02-25 12:54:54 +0000 (Fri, February 25, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 09:26:32 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -76,10 +76,10 @@ class XplorNihRunManager(RunManagerABC):
     ensembleDone = Bool(default_value=False).tag(info='flag to indicate if ensemble has been generated'
     )
 
-    parallel = Bool(default_value=False).tag(info='flag to indicate if parallel mode of xplor should be used'
+    useParallel = Bool(default_value=False).tag(info='flag to indicate if parallel mode of xplor should be used'
     )
 
-    parallelNumber = Int(default_value=20).tag(info='number of cores for xplor calculations if parallel is True'
+    numberOfCores = Int(default_value=20).tag(info='number of cores for xplor calculations if useParallel is True'
     )
 
 
@@ -95,37 +95,39 @@ class XplorNihRunManager(RunManagerABC):
      )
 
 
-    def __init__(self, project, **kwds):
+    def __init__(self, project, xplorPath = None, talosnPath=None, **kwds):
         """
         :param project: the project instance
+        :param xplorPath: optionally: the path to xplor installation; (default taken from preferences)
+        :param talosnPath: optionally: the path to talosN installation; (default taken from preferences)
         """
         super().__init__(project=project, **kwds)
 
         #TODO: check for minimal xplor version
 
         #xplor_nih specific
-        if (_path := getPreferences().get(XPLOR_NIH_PATH)) is not None and \
+        if xplorPath is None and \
+            (_path := getPreferences().get(XPLOR_NIH_PATH)) is not None and \
             len(_path) > 0:
 
-            _path = aPath(_path)
-            self._xplorPath = _path
+            xplorPath = _path
 
-            if not self._xplorPath.exists():
-                getLogger().warning('xplor_nih executable not found at "%s"' % self._xplorPath)
-
-            if self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
-                getLogger().warning('xplor_nih Nef files directory not found at "%s"' % self._xplorFilesDirectory)
-
+        self._xplorPath = aPath(xplorPath)
+        if not self._xplorPath.exists():
+            getLogger().warning('xplor_nih executable not found at "%s"' % self._xplorPath)
+        if self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
+            getLogger().warning('xplor_nih Nef files directory not found at "%s"' % self._xplorFilesDirectory)
 
         # Path for TalosN executable (depending where the calculation is run).
-        if (_path := getPreferences().get(TALOS_PATH)) is not None and \
+        if talosnPath is None and \
+            (_path := getPreferences().get(TALOS_PATH)) is not None and \
             len(_path) > 0:
 
-            _path = aPath(_path)
-            self._talosnPath = _path
+            talosPath = _path
 
-            if not self._talosnPath.exists():
-                getLogger().warning('TalosN executable not found at "%s"' % self._talosnPath)
+        self._talosnPath = aPath(talosnPath)
+        if not self._talosnPath.exists():
+            getLogger().warning('TalosN executable not found at "%s"' % self._talosnPath)
 
     @property
     def _xplorRootDirectory(self):
@@ -180,7 +182,7 @@ class XplorNihRunManager(RunManagerABC):
         """
         _spectrumNames = [pl.spectrum.name+'`'+str(pl.serial)+'`' for pl in self.peakLists]
         # convert to a single string of names
-        print(_spectrumNames)
+        # print(_spectrumNames)
         return ' '.join(_spectrumNames)
 
 
@@ -271,7 +273,6 @@ class XplorNihRunManager(RunManagerABC):
         for path in self.runPath.glob('*exceptions'):
             newPath = peaks_ / path.name
             path.rename(newPath)
-
 
         self.cleanupDone = True
 
@@ -797,11 +798,11 @@ class XplorNihRunManager(RunManagerABC):
         """:return The xplor_nih script
         """
 
-        if self.parallel == True:
-            _parallel = '-smp '+str(self.parallelNumber)
+        if self.useParallel == True:
+            _parallel = f'-smp {self.numberOfCores}'
         else:
             _parallel = ''
-        print(self.parallel, self.parallelNumber, _parallel)
+        # print(self.parallel, self.parallelNumber, _parallel)
         return f"""#!/bin/sh
 
 # An example of performing a PASD calculation from  NEF-formatted input
