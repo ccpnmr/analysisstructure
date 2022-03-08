@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-08 09:06:51 +0000 (Tue, March 08, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 14:47:06 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -29,7 +29,6 @@ __date__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 import os
 from PyQt5 import QtCore, QtGui, QtWidgets
 
-import ccpn.ui.gui.widgets.CompoundWidgets as cw
 from ccpn.ui.gui.widgets.PulldownListsForObjects import PeakListPulldown, ChemicalShiftListPulldown, ChainPulldown
 from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.ListWidget import ListWidgetPair
@@ -40,16 +39,19 @@ from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.ui.gui.widgets import CheckBox
 from ccpn.ui.gui.widgets import Entry
 from ccpn.ui.gui.widgets.HLine import LabeledHLine
-
 from ccpn.ui.gui.widgets.FileDialog import OtherFileDialog, ProjectFileDialog
-from ccpn.framework.Application import getApplication
 from ccpn.ui.gui.widgets.MessageDialog import showWarning, progressManager
-from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking
+
+from ccpn.framework.Application import getApplication
 from ccpn.framework.Version import applicationVersion
+from ccpn.framework.Preferences import getPreferences, XPLOR_NIH_PATH, TALOS_PATH
+
+from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking
 
 from ccpn.AnalysisStructure.lib.runManagers.XplorNihRunManager import XplorNihRunManager
 
 from ccpn.util.Path import aPath
+
 
 if '3.1' in applicationVersion:
     ccpnVersion310 = True
@@ -125,21 +127,25 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         LabeledHLine(self.mainWidget, text='Settings', grid=(row,0), gridSpan=(1,2),
                      style='DashLine', colour=self._GREY)
 
+        _preferences = getPreferences()
         row += 1
         Label(self.mainWidget, text="xplor_nih path", grid=(row, 0), hAlign='right')
         self.xplorPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
+        # self.xplorPath.set(_preferences.get(XPLOR_NIH_PATH))
 
         row += 1
         Label(self.mainWidget, text="talosN path", grid=(row, 0), hAlign='right')
         self.talosnPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
+        # self.talosnPath.set(_preferences.get(TALOS_PATH))
 
         row += 1
         self.checkLabel = Label(self.mainWidget, text="Use multicore CPU", grid=(row, 0), hAlign='right')
         self.useParallel = CheckBox.CheckBox(self.mainWidget, grid=(row, 1))
+        self.useParallel.setEnabled(False)
 
         row += 1
         self.entryLabel = Label(self.mainWidget, text="Number of CPU Cores", grid=(row, 0), hAlign='right')
-        self.numberOfCores = Entry.IntEntry(self.mainWidget, grid=(row, 1))
+        self.numberOfCores = Entry.IntEntry(self.mainWidget, grid=(row, 1), editable=False)
 
         # Actions
         row += 1
@@ -157,10 +163,14 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         self.setupDone.setEnabled(False)
 
         row += 1
+        Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
+        self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        self.calculationDone.setEnabled(False)
+
+        row += 1
         Label(self.mainWidget, text="cleanup done", grid=(row, 0), hAlign='right')
         self.cleanupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
         self.cleanupDone.setEnabled(False)
-        # self.cleanupDone.setFixedHeight(_height)
 
         row += 1
         Label(self.mainWidget, text="violations done", grid=(row, 0), hAlign='right')
@@ -230,11 +240,13 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         self.numberOfCores.set(myRun.numberOfCores)
 
         self.setupDone.set(myRun.setupDone)
+        self.calculationDone.set(myRun.calculationDone)
         self.cleanupDone.set(myRun.cleanupDone)
         self.violationDone.set(myRun.violationDone)
         self.ensembleDone.set(myRun.ensembleDone)
 
-        if (not myRun.setupDone) or \
+        if      (not myRun.setupDone) or \
+                (not myRun.calculationDone) or \
                 (myRun.cleanupDone and myRun.ensembleDone):
             self.processButton.setEnabled(False)
         else:

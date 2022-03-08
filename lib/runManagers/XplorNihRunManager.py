@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-07 22:02:01 +0000 (Mon, March 07, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 14:47:07 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -123,7 +123,7 @@ class XplorNihRunManager(RunManagerABC):
             (_path := getPreferences().get(TALOS_PATH)) is not None and \
             len(_path) > 0:
 
-            talosPath = _path
+            talosnPath = _path
 
         self._talosnPath = aPath(talosnPath)
         if not self._talosnPath.exists():
@@ -185,10 +185,19 @@ class XplorNihRunManager(RunManagerABC):
         # print(_spectrumNames)
         return ' '.join(_spectrumNames)
 
+    def restoreState(self, runPath=None):
+        """Restore the settings from json-file in directory runPath
+        (defaults to the directory defined by current settings).
+
+        :param runPath: the path to the directory
+        """
+        super().restoreState(runPath=runPath)
+        # patch to check if calculation was done; look for 'fold' files (or directory)
+        self.calculationDone = self.calculationDone or (len(list(self.runPath.glob('fold*'))) > 0)
 
     #-------------------------------------------------------------------------------
 
-    def setupCalculation(self) -> Path:
+    def setupCalculation(self, useTimeStamp) -> Path:
         """This sets up the xplor_nih structure calculation;
         :return The absolute path to the run directory
         """
@@ -201,7 +210,7 @@ class XplorNihRunManager(RunManagerABC):
             raise RuntimeError('Undefined talosN path')
 
         # Create a new directory with a time stamp
-        _runPath = self.fetchDirectory(useTimeStamp=True)
+        _runPath = self.fetchDirectory(useTimeStamp=useTimeStamp)
 
         # step 1; create the Nef input file
         _nefInputPath = self.writeNefInputFile()
@@ -220,15 +229,35 @@ class XplorNihRunManager(RunManagerABC):
         _talosScript = self._writeTalosScript()
         logger.debug('Created script "%s"' % _talosScript)
 
-        getLogger().info('Setup calculation directory %s; please execute in script in terminal' % self.runPath)
+        logger.info('Setup calculation directory %s; please execute in script in terminal' % self.runPath)
         self.setupDone = True
 
         return _runPath
 
+    def processCalculation(self):
+        """Process the resulting Xplor-generated files;
+        includes cleanup, violation analysis and ensemble generation
+        """
+        if not self.setupDone:
+           raise RuntimeError('Setup was not done')
+
+        if not self.calculationDone:
+           raise RuntimeError('Calculation was not done')
+
+        # do whatever is needed
+        if not self.cleanupDone:
+            self._cleanupXplor()
+
+        if not self.ensembleDone:
+            self._makeEnsemble()
+
+    #-------------------------------------------------------------------------------
+    # Helper code
+    #-------------------------------------------------------------------------------
+
     def _cleanupXplor(self):
         """Cleans up the xplor files; puts in more structured directories
         """
-
 
         pass2 = self.runPath.fetchDir('pass2')
         for path in self.runPath.glob('pass2_*'):
@@ -312,23 +341,21 @@ class XplorNihRunManager(RunManagerABC):
                 comparisonRMSD.append(lineToRecord[2])
         f.close()
 
-
         pdbFilesNames = ' '.join([str(elem) for elem in filenames])
         os.chdir(statsFileDir)
-        print(os.getcwd())
+        # print(os.getcwd())
 
         command = self._ens2pdb + ' ' + pdbFilesNames + ' > ensemble.pdb'
-        print(command)
-
+        # print(command)
         os.system(command)
 
         if os.path.isdir(os.path.join(statsFileDir, 'highestEnergy')):
-            print('Directory Exists')
+            getLogger().warning('Directory Exists')
         else:
             os.mkdir(os.path.join(statsFileDir, 'highestEnergy'))
 
         if os.path.isdir(os.path.join(statsFileDir, 'lowestEnergy')):
-            print('Directory Exists')
+            getLogger().warning('Directory Exists')
         else:
             os.mkdir(os.path.join(statsFileDir, 'lowestEnergy'))
 
@@ -344,21 +371,21 @@ class XplorNihRunManager(RunManagerABC):
                         shutil.copy(os.path.join(statsFileDir, filename+ending),
                                   os.path.join(statsFileDir, 'lowestEnergyStructure.cif'))
 
-                        print(statsFileDir, filename+ending, '.... created lowestEnergyStructure.cif')
+                        getLogger().info('%s, %s .... created lowestEnergyStructure.cif' % (statsFileDir, filename+ending))
                     except:
-                        stringText = '.... failed to create lowestEnergyStructure.cif (does the file exist?)'
-
-                        print(stringText)
+                        stringText = 'failed to create lowestEnergyStructure.cif (does the file exist?)'
+                        getLogger().warning(stringText)
 
                 try:
                     os.chdir(statsFileDir)
                     os.rename(os.path.join(statsFileDir, filename+ending),
                               os.path.join(statsFileDir, 'lowestEnergy', filename+ending))
 
-                    print(statsFileDir, filename+ending, '.... moved')
+                    getLogger().info('%s, %s .... moved' % (statsFileDir, filename+ending))
+                    # print(statsFileDir, filename+ending, '.... moved')
                 except:
-                    stringText = filename +ending+ '.... move failed (does the file exist?)'
-                    print(filename, '.... move failed (does the file exist?)')
+                    stringText = filename + ending + '.... move failed (does the file exist?)'
+                    getLogger().warning(stringText)
 
         os.chdir(statsFileDir)
         # List remining files in directory statsFileDir
@@ -366,10 +393,13 @@ class XplorNihRunManager(RunManagerABC):
         for fileName in items:
 
             if fileName == 'lowestEnergyStructure.cif':
-                print(fileName)
+                # getLogger().debug(fileName)
                 continue
-            if fileName.endswith(".cif") or fileName.endswith(".sa") or fileName.endswith(
-                    ".viols") and not fileName.endswith("pdb.viols"):
+
+            if fileName.endswith(".cif") or \
+               fileName.endswith(".sa") or \
+               fileName.endswith(".viols") and \
+               not fileName.endswith("pdb.viols"):
                 os.rename(os.path.join(statsFileDir, fileName), os.path.join(statsFileDir, 'highestEnergy', fileName))
 
         self.ensembleDone = True
@@ -383,18 +413,14 @@ class XplorNihRunManager(RunManagerABC):
 
         def exit_error(msg):
 
-            print(f'ERROR: {msg}')
-            print(' exiting...')
+            getLogger().warning(f'ERROR: {msg}; exiting...')
             sys.exit(EXIT_ERROR)
 
         def read_args():
             global parser
             parser = argparse.ArgumentParser(description='convert xplor nOe violations to NEF')
-
             parser.add_argument(metavar='<XPLOR>.viols', action='extend', nargs='+', dest='files')
-
             parser.add_argument('-o', '--output-file', dest='output_file', default=None)
-
             return parser.parse_args()
 
         def collapse_name(names, depth=2):
@@ -746,23 +772,10 @@ class XplorNihRunManager(RunManagerABC):
         fileExt = '.sa.viols'
         fileDir = Path.joinpath(self.runPath,'fold' , 'lowestEnergy')
         listOfLowEnergyFiles = [_ for _ in os.listdir(fileDir) if _.endswith(fileExt)]
-        print(listOfLowEnergyFiles)
+        getLogger().debug(str(listOfLowEnergyFiles))
         writeViolationsNEF(listOfLowEnergyFiles)
 
         self.violationDone = True
-
-    def processCalculation(self):
-        """Process the resulting Xplor-generated files;
-        includes cleanup, violation analysis and ensemble generation
-        """
-        #if not self.setupDone:
-        #    raise RuntimeError('Setup was not done')
-        if self.cleanupDone:
-            raise RuntimeError('Cleanup was already done')
-
-        # do whatever is needed
-        self._cleanupXplor()
-        self._makeEnsemble()
 
     def _writeXplorScript(self, scriptPath=None) -> Path:
         """Generate (from template) and write a xplor-script
