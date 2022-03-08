@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-07 22:02:01 +0000 (Mon, March 07, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 09:06:51 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -102,8 +102,9 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         """Make the widgets
         """
         _height = 30
+        row = -1
 
-        row = 0
+        row += 1
         self.pathLabel = Label(self.mainWidget, text="Xplor-NIH Run Directory", grid=(row, 0), hAlign='right')
         self.pathData = PathEdit(self.mainWidget, grid=(row, 1), vAlign='t', editable=False)
         self.pathData.setMinimumWidth(400)
@@ -263,6 +264,10 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
 
         myRun.saveState()
         self._loadRunData()
+
+        MessageDialog.showInfo(self.title,
+                               f'Processed directory {myRun.runPath}'
+                               )
 
 if __name__ == '__main__':
     from ccpn.ui.gui.widgets.Application import TestApplication

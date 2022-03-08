@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-07 22:02:01 +0000 (Mon, March 07, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 09:06:51 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -92,6 +92,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
     def _createWidgets(self):
         """Create the widgets"""
+        _height = 30
         row = -1
 
         # row += 1
@@ -184,8 +185,9 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         self.setupDone.setEnabled(False)
 
         row += 1
-        _b = Button(self.mainWidget, grid=(row, 1), text='Setup', callback=self._setupXplorCalculation,
-                    hPolicy='expanding')
+        self.setupButton = Button(self.mainWidget, grid=(row, 1), text='Setup', callback=self._setupXplorCalculation,
+                                  hPolicy='expanding')
+        self.setupButton.setFixedHeight(_height)
 
         self._populateWsFromProjectInfo()
 
@@ -259,8 +261,11 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         myRun.saveState()
 
+        self.setupDone.set(myRun.setupDone)
+        self.setupButton.setEnabled(not myRun.setupDone)
+
         MessageDialog.showInfo(self.title,
-                               f'created directory {_runDir}\n\nplease run "{myRun.scriptPath}" in there'
+                               f'Created directory {_runDir}\n\nplease run "{myRun.scriptPath}" in there'
                                )
 
 
