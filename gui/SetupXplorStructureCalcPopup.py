@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 09:26:32 +0000 (Tue, March 08, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -44,13 +44,14 @@ from ccpn.ui.gui.widgets import CheckBox
 from ccpn.ui.gui.widgets import Entry
 from ccpn.ui.gui.widgets.HLine import LabeledHLine
 from ccpn.ui.gui.widgets.FileDialog import ExecutablesFileDialog
-
 from ccpn.ui.gui.widgets.FileDialog import OtherFileDialog
-from ccpn.framework.Application import getApplication
 from ccpn.ui.gui.widgets.MessageDialog import showWarning
-
-from ccpn.framework.Preferences import getPreferences, XPLOR_NIH_PATH,TALOS_PATH
 from ccpn.ui.gui.popups.PreferencesPopup import PreferencesPopup
+
+from ccpn.framework.Application import getApplication
+from ccpn.framework.Preferences import getPreferences, XPLOR_NIH_PATH,TALOS_PATH
+
+from ccpn.core.lib.ContextManagers import catchExceptions
 
 
 class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
@@ -111,6 +112,11 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         self.runEntry = Entry.IntEntry(self.mainWidget, grid=(row, 1))
         self.runEntry.set(1)
 
+        row += 1
+        Label(self.mainWidget, text="Use timestamp", grid=(row, 0), hAlign='right')
+        self.useTimeStamp = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
+        self.useTimeStamp.setEnabled(True)
+
         # settings
         row += 1
         LabeledHLine(self.mainWidget, text='Settings', grid=(row,0), gridSpan=(1,2),
@@ -119,7 +125,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         _preferences = getPreferences()
         row += 1
         Label(self.mainWidget, text="xplor_nih path", grid=(row, 0), hAlign='right')
-        self.xplorPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
+        self.xplorPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=True)
         self.xplorPath.set(_preferences.get(XPLOR_NIH_PATH))
         Button(self.mainWidget, grid=(row, 2), icon='icons/directory', hPolicy='fixed',
                callback=self._openPreferencesPopup
@@ -127,7 +133,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         row += 1
         Label(self.mainWidget, text="talosN path", grid=(row, 0), hAlign='right')
-        self.talosnPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
+        self.talosnPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=True)
         self.talosnPath.set(_preferences.get(TALOS_PATH))
         Button(self.mainWidget, grid=(row, 2), icon='icons/directory', hPolicy='fixed',
                callback=self._openPreferencesPopup
@@ -185,6 +191,11 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         self.setupDone.setEnabled(False)
 
         row += 1
+        Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
+        self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        self.calculationDone.setEnabled(False)
+
+        row += 1
         self.setupButton = Button(self.mainWidget, grid=(row, 1), text='Setup', callback=self._setupXplorCalculation,
                                   hPolicy='expanding')
         self.setupButton.setFixedHeight(_height)
@@ -226,6 +237,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         runName = self.runName.get()
         runID = self.runEntry.get()
+        useTimeStamp = self.useTimeStamp.get()
 
         csList = self.cslWidget.getSelectedObject()
         chain = self.mcWidget.getSelectedObject()
@@ -256,17 +268,18 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         myRun.useParallel = self.useParallel.isChecked()
         myRun.numberOfCores = self.numberOfCores.get()
 
-        with MessageDialog.progressManager(self, f'Setting-up {myRun.runPath}'):
-            _runDir = myRun.setupCalculation()
+        with catchExceptions(errorStringTemplate=self.title + '\n%s'):
+            with MessageDialog.progressManager(self, f'Setting-up {myRun.runPath}'):
+                _runDir = myRun.setupCalculation(useTimeStamp=useTimeStamp)
 
-        myRun.saveState()
+            myRun.saveState()
 
-        self.setupDone.set(myRun.setupDone)
-        self.setupButton.setEnabled(not myRun.setupDone)
+            self.setupDone.set(myRun.setupDone)
+            self.setupButton.setEnabled(not myRun.setupDone)
 
-        MessageDialog.showInfo(self.title,
-                               f'Created directory {_runDir}\n\nplease run "{myRun.scriptPath}" in there'
-                               )
+            MessageDialog.showInfo(self.title,
+                                   f'Created directory {_runDir}\n\nplease run "{myRun.scriptPath}" in there'
+                                   )
 
 
 if __name__ == '__main__':

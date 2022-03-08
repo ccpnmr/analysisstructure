@@ -20,7 +20,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 09:26:32 +0000 (Tue, March 08, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -97,6 +97,9 @@ class RunManagerABC(CcpNmrJson):
     setupDone = Bool(default_value=False).tag(
                                     info='flag to indicate if setup has been done'
     )
+    calculationDone = Bool(default_value=False).tag(
+                                    info='flag to indicate if the calculation has been done'
+    )
 
     def __init__(self, project, runName='run', runId=1):
         """
@@ -147,10 +150,12 @@ class RunManagerABC(CcpNmrJson):
         # This assures the data/runType directory exists; run will be generated there
         self.project.application.dataPath.fetchDir(self.runType)
 
-        self._runPath = None # This "resets" the runPath, and a new new will be generated
+        self._runPath = None # This "resets" the runPath, and a new one will be generated
         runPath = self.runPath
         if not runPath.exists():
             runPath.mkdir()
+        else:
+            raise RuntimeError(f'Directory {runPath} already exists')
         self._runPath = runPath
 
         return runPath
@@ -194,9 +199,10 @@ class RunManagerABC(CcpNmrJson):
 
     #-------------------------------------------------------------------------------
 
-    def setupCalculation(self) -> Path:
+    def setupCalculation(self, useTimeStamp) -> Path:
         """This sets up the calculation;
         Needs Sub-classing
+        :param useTimeStamp: add timestamp to the run path
         :return The absolute path to the run directory
         """
         raise NotImplemented('requires subclassing')
