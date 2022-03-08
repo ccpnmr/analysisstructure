@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-08 14:47:07 +0000 (Tue, March 08, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 16:35:01 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -185,6 +185,11 @@ class XplorNihRunManager(RunManagerABC):
         # print(_spectrumNames)
         return ' '.join(_spectrumNames)
 
+    @property
+    def _foldDirectory(self) -> Path:
+        """:return the absolute path to the 'fold' directory as a Path instance"""
+        return self.runPath / 'fold'
+
     def restoreState(self, runPath=None):
         """Restore the settings from json-file in directory runPath
         (defaults to the directory defined by current settings).
@@ -305,6 +310,46 @@ class XplorNihRunManager(RunManagerABC):
 
         self.cleanupDone = True
 
+    def _processStatsFile(self) -> list:
+        """process the 'fold_##.sa.stats' file
+        :return a list of filenames for the lowest energy structures
+        """
+        # process the 'fold_##.sa.stats' file
+        statsFile = self._foldDirectory / 'fold_##.sa.stats'
+        filenames = []
+        foundStart = False
+
+        with open(statsFile) as f:
+            for line in f.readlines():
+                if "energy       RMSD       RMSD" in line:
+                    foundStart = True
+                    continue
+
+                if foundStart:
+                    lineToRecord = line.split()
+                    if len(lineToRecord) != 4:
+                        break
+                    filenames.append(lineToRecord[0])
+        return filenames
+
+    def _makeEnsembleFromPdbFiles(self, pdbFiles:list) -> Path:
+        """Use the xplor_nih script to assemble the pdbFiles into an ensemble
+        :param pdbFiles: a list of pdbFiles
+        :return the ensemble as a Path instance
+        """
+        cwd = os.getcwd()
+        os.chdir(self._foldDirectory)
+        # print(os.getcwd())
+
+        ensembleFile = 'ensemble.pdb'
+        pdbFilesNames = ' '.join([str(elem) for elem in pdbFiles])
+        command = f'{self._ens2pdb} {pdbFilesNames}  > {ensembleFile}'
+        # print(command)
+        os.system(command)
+
+        os.chdir(cwd)
+        return self._foldDirectory / ensembleFile
+
     def _makeEnsemble(self):
         """Make an ensemble of the output files
         """
@@ -312,95 +357,34 @@ class XplorNihRunManager(RunManagerABC):
         if not self.cleanupDone:
             raise RuntimeError('Trying to make ensemble before cleanup')
 
-        def removeSpaces(txt):
-            return ','.join(txt.split())
+        # obtain a list of filenames of the (20) lowest energy structures
+        filenames = self._processStatsFile()
 
-        statsFileDir = self.runPath.fetchDir('fold')
-        statsFile = Path.joinpath(self.runPath, 'fold','fold_##.sa.stats')
+        # create the ensemble file
+        ensemblePath = self._makeEnsembleFromPdbFiles(filenames)
+        getLogger().debug(f'Created {ensemblePath}')
 
-        f = open(statsFile)
+        # copy the lowest energy structure
+        lowest = self._foldDirectory / filenames[0] + '.cif'
+        lowest2 = self._foldDirectory / 'lowestEnergyStructure.cif'
+        lowest.copyfile(lowest2)
 
-        start = False
+        # check / make subdirectories on foldDirectory to sort the ensemble members
+        highEnergyDir = self._foldDirectory.fetchDir('highestEnergy')
+        lowEnergyDir = self._foldDirectory.fetchDir('lowestEnergy')
 
-        filenames = []
-        fitRMSD = []
-        comparisonRMSD = []
+        for path in self._foldDirectory.glob('fold_*.sa'):
+            if path.name in filenames:
+                # This is a low-energy structure
+                _dir = lowEnergyDir
+            else:
+                _dir = highEnergyDir
 
-        for line in f.readlines():
-            if "energy       RMSD       RMSD" in line:
-                start = True
-                continue
-            if start == True:
-                lineToRecord = removeSpaces(line).split(',')
-                if len(lineToRecord) == 1:
-                    start = False
-                    continue
-
-                filenames.append(lineToRecord[0])
-                fitRMSD.append(lineToRecord[1])
-                comparisonRMSD.append(lineToRecord[2])
-        f.close()
-
-        pdbFilesNames = ' '.join([str(elem) for elem in filenames])
-        os.chdir(statsFileDir)
-        # print(os.getcwd())
-
-        command = self._ens2pdb + ' ' + pdbFilesNames + ' > ensemble.pdb'
-        # print(command)
-        os.system(command)
-
-        if os.path.isdir(os.path.join(statsFileDir, 'highestEnergy')):
-            getLogger().warning('Directory Exists')
-        else:
-            os.mkdir(os.path.join(statsFileDir, 'highestEnergy'))
-
-        if os.path.isdir(os.path.join(statsFileDir, 'lowestEnergy')):
-            getLogger().warning('Directory Exists')
-        else:
-            os.mkdir(os.path.join(statsFileDir, 'lowestEnergy'))
-
-        firstCif = True
-        for filename in filenames:
-
-            for ending in ['', '.cif','.viols']:
-                if (ending == '.cif') and (firstCif == True):
-                    firstCif = False
-
-                    try:
-                        os.chdir(statsFileDir)
-                        shutil.copy(os.path.join(statsFileDir, filename+ending),
-                                  os.path.join(statsFileDir, 'lowestEnergyStructure.cif'))
-
-                        getLogger().info('%s, %s .... created lowestEnergyStructure.cif' % (statsFileDir, filename+ending))
-                    except:
-                        stringText = 'failed to create lowestEnergyStructure.cif (does the file exist?)'
-                        getLogger().warning(stringText)
-
-                try:
-                    os.chdir(statsFileDir)
-                    os.rename(os.path.join(statsFileDir, filename+ending),
-                              os.path.join(statsFileDir, 'lowestEnergy', filename+ending))
-
-                    getLogger().info('%s, %s .... moved' % (statsFileDir, filename+ending))
-                    # print(statsFileDir, filename+ending, '.... moved')
-                except:
-                    stringText = filename + ending + '.... move failed (does the file exist?)'
-                    getLogger().warning(stringText)
-
-        os.chdir(statsFileDir)
-        # List remining files in directory statsFileDir
-        items = os.listdir(".")
-        for fileName in items:
-
-            if fileName == 'lowestEnergyStructure.cif':
-                # getLogger().debug(fileName)
-                continue
-
-            if fileName.endswith(".cif") or \
-               fileName.endswith(".sa") or \
-               fileName.endswith(".viols") and \
-               not fileName.endswith("pdb.viols"):
-                os.rename(os.path.join(statsFileDir, fileName), os.path.join(statsFileDir, 'highestEnergy', fileName))
+            # move the files
+            for _suffix in ('', '.cif', '.viols'):
+                _p = path + _suffix
+                newPath = _dir / _p.name
+                _p.rename(newPath)
 
         self.ensembleDone = True
 
