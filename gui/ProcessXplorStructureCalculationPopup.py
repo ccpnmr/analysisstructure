@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-08 14:47:06 +0000 (Tue, March 08, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-08 17:52:45 +0000 (Tue, March 08, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -184,7 +184,7 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
 
         row += 1
         Label(self.mainWidget, text="Generate violations.nef", grid=(row, 0), hAlign='right')
-        self.checkBox = CheckBox.CheckBox(self.mainWidget,grid=(row,1), checked=True)
+        self.generateViolations = CheckBox.CheckBox(self.mainWidget,grid=(row,1), checked=True)
 
         row += 1
         self.processButton = Button(self.mainWidget, grid=(row, 1), text='Process', callback=self._processXplorCalculation,
@@ -271,8 +271,8 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         # Process the directory
         with progressManager(self, f'Processing {myRun.runPath}'):
             myRun.processCalculation()
-            if self.checkBox.isChecked():
-                myRun._runViolationAnalysisScript()
+            if self.generateViolations.isChecked():
+                myRun._runViolationAnalysis()
 
         myRun.saveState()
         self._loadRunData()
