@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-07 22:02:01 +0000 (Mon, March 07, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-09 09:11:13 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -61,7 +61,7 @@ class Structure(Assign):
             (),
             ("Set up XPLOR_NIH Structure Calculation", self._setupXPLORCalculationCallback, [('enabled', True)]),
             ("Process XPLOR_NIH Calculation Results", self._processXPLORCalculationCallback, [('enabled', True)]),
-            ("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, [('enabled', False)]),
+            ("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, [('enabled', True)]),
             (),
             ("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, [('enabled', True)]),
             ("Import wwPDB Validation Report", self._importWWPDBValidationCallback, [('enabled', False)]),
@@ -103,7 +103,9 @@ class Structure(Assign):
         popup.exec()
 
     def _splitAcceptedRejectedPeaksCallback(self):
-        pass
+        from ccpn.AnalysisStructure.gui.SplitAcceptedRejectedPeaksPopup import SplitAcceptedRejectedPeaksPopup
+        popup = SplitAcceptedRejectedPeaksPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
+        popup.exec()
 
     def _createRestraintAnalysisResultsCallback(self, position='top', relativeTo=None):
         """Display the Create Restraint Analysis Results Plugin
