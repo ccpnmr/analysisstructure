@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-09 09:30:03 +0000 (Wed, March 09, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-09 11:18:02 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -64,7 +64,7 @@ class Structure(Assign):
             ("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, [('enabled', True)]),
             (),
             ("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, [('enabled', True)]),
-            ("Import wwPDB Validation Report", self._importWWPDBValidationCallback, [('enabled', False)]),
+            ("Import wwPDB Validation Report", self._importWWPDBValidationCallback, [('enabled', True)]),
             ])
         self._addApplicationMenuSpec(menuSpec)
 
@@ -121,8 +121,9 @@ class Structure(Assign):
         """Display the Create Restraint Analysis Results Plugin
         """
         from ccpn.plugins.ViolationResults import ViolationResultsPlugin
-
         self.ui.mainWindow.startPlugin(ViolationResultsPlugin)
 
     def _importWWPDBValidationCallback(self):
-        pass
+        from ccpn.AnalysisStructure.gui.importWWPDBdataPopup import ImportWWPDBdataPopup
+        popup = ImportWWPDBdataPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
+        popup.exec()
