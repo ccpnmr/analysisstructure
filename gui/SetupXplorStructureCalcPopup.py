@@ -15,8 +15,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -46,6 +46,7 @@ from ccpn.ui.gui.widgets.HLine import LabeledHLine
 from ccpn.ui.gui.widgets.FileDialog import ExecutablesFileDialog
 from ccpn.ui.gui.widgets.FileDialog import OtherFileDialog
 from ccpn.ui.gui.widgets.MessageDialog import showWarning
+from ccpn.ui.gui.widgets.Frame import Frame
 from ccpn.ui.gui.popups.PreferencesPopup import PreferencesPopup
 
 from ccpn.framework.Application import getApplication
@@ -117,6 +118,18 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         self.useTimeStamp = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
         self.useTimeStamp.setEnabled(True)
 
+        row += 1
+        Label(self.mainWidget, text="State", grid=(row, 0), hAlign='right')
+        doneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1,2), setLayout=True)
+        self.setupDone = CheckBox.CheckBox(doneFrame, grid=(0, 0), text='setup done', checked=False)
+        self.setupDone.setEnabled(False)
+        self.calculationDone = CheckBox.CheckBox(doneFrame, grid=(0, 1), text='calculated', checked=False)
+        self.calculationDone.setEnabled(False)
+        self.processDone = CheckBox.CheckBox(doneFrame, grid=(0, 2), text='processed', checked=False)
+        self.processDone.setEnabled(False)
+        self.importDone = CheckBox.CheckBox(doneFrame, grid=(0, 3), text='imported', checked=False)
+        self.importDone.setEnabled(False)
+
         # settings
         row += 1
         LabeledHLine(self.mainWidget, text='Settings', grid=(row,0), gridSpan=(1,2),
@@ -176,7 +189,6 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         row += 1
         self.plsLabel = Label(self.mainWidget, text='PeakLists:', grid=(row, 0),  hAlign='right')
-        # row += 1
         self.plsWidget = ListWidgetPair(self.mainWidget, grid=(row, 1), gridSpan=(1,1))
         self.plsWidget.setMinimumHeight(150)
 
@@ -185,15 +197,15 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         LabeledHLine(self.mainWidget, text='Actions', grid=(row,0), gridSpan=(1,2),
                          style='DashLine', colour=self._GREY)
 
-        row += 1
-        Label(self.mainWidget, text="setup done", grid=(row, 0), hAlign='right')
-        self.setupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        self.setupDone.setEnabled(False)
-
-        row += 1
-        Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
-        self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        self.calculationDone.setEnabled(False)
+        # row += 1
+        # Label(self.mainWidget, text="setup done", grid=(row, 0), hAlign='right')
+        # self.setupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.setupDone.setEnabled(False)
+        #
+        # row += 1
+        # Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
+        # self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.calculationDone.setEnabled(False)
 
         row += 1
         self.setupButton = Button(self.mainWidget, grid=(row, 1), text='Setup', callback=self._setupXplorCalculation,

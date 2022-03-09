@@ -18,7 +18,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 11:57:57 +0000 (Wed, March 09, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -209,18 +209,17 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self._createWidgets()
 
         # enable the buttons
-        self.tipText = ''
-        self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Import data', enabled=True)
+        # self.tipText = ''
+        # self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Import data', enabled=True)
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
         self.__postInit__()
-        self._okButton = self.dialogButtons.button(self.OKBUTTON)
+        # self._okButton = self.dialogButtons.button(self.OKBUTTON)
 
     def _createWidgets(self):
 
         _height = 30
         row = -1
-
 
         row += 1
         self.pathLabel = Label(self.mainWidget, text="Path to wwPDB XML report", grid=(row, 0), hAlign='right')
@@ -231,8 +230,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                                            icon='icons/directory', hPolicy='fixed')
 
         row += 1
-        LabeledHLine(self.mainWidget, text='Violated Restraints Table', grid=(row,0), gridSpan=(1,2),
-                     style='DashLine', colour=self._GREY)
+        LabeledHLine(self.mainWidget, text='Violated Restraints Table', grid=(row,1), gridSpan=(1,1),
+                     style='DashLine', colour=self._GREY, sides='both')
 
         row += 1
         self.checkLabel = Label(self.mainWidget, text="Import", grid=(row, 0), hAlign='right')
@@ -246,8 +245,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self.violName.setMinimumWidth(400)
 
         row += 1
-        LabeledHLine(self.mainWidget, text='Ramachandran Table', grid=(row,0), gridSpan=(1,2),
-                     style='DashLine', colour=self._GREY)
+        LabeledHLine(self.mainWidget, text='Ramachandran Table', grid=(row,1), gridSpan=(1,1),
+                     style='DashLine', colour=self._GREY, sides='both')
 
         row += 1
         self.checkLabel1 = Label(self.mainWidget, text="Import", grid=(row, 0), hAlign='right')
@@ -259,6 +258,16 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row,1),
                                           textAlignment='left')
         self.ramaName.setMinimumWidth(400)
+
+        # Actions
+        row += 1
+        LabeledHLine(self.mainWidget, text='Actions', grid=(row,0), gridSpan=(1,2),
+                     style='DashLine', colour=self._GREY)
+
+        row += 1
+        self.importButton = Button(self.mainWidget, grid=(row, 1), text='Import data', callback=self._importData,
+                                    hPolicy='expanding')
+        self.importButton.setFixedHeight(_height)
 
         # Try to set a sensible initial path
         _path = self.project.application.dataPath
@@ -286,13 +295,13 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self.ramaName.setEnabled(self.checkBox1.get())
         self.violName.setEnabled(self.checkBox.get())
 
-    def _okCallback(self):
+    def _importData(self):
 
         if self.project:
             xml_file = self.pathData.get()
 
             if not xml_file:
-                MessageDialog.showWarning('', 'Include path to PDB XML report')
+                MessageDialog.showWarning('', 'Set the path to wwPDB XML report')
                 return
 
             # run the calculation
