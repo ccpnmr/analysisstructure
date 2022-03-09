@@ -18,7 +18,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 11:18:02 +0000 (Wed, March 09, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-09 11:57:57 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -264,7 +264,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         _path = self.project.application.dataPath
         _runs = [str(p) for p in _path.glob('*/*/*.xml') if p.is_file()]
         if len(_runs) > 0:
-            self.pathData.setText(str(_runs[-1]))
+            self.pathData.setText(str(_runs[0]))
 
         self._updateCallback()
 
@@ -272,9 +272,11 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         _currentPath = self.pathData.get()
         if len(_currentPath) > 0:
-
             _directory = aPath(_currentPath).parent.asString()
-        dialog = OtherFileDialog(parent=self.mainWindow, _useDirectoryOnly=False,)
+        else:
+            _directory = self.project.application.dataPath.asString()
+
+        dialog = OtherFileDialog(parent=self.mainWindow, _useDirectoryOnly=False, directory=_directory)
         dialog._show()
         if (path := dialog.selectedFile()) is not None:
             self.pathData.setText(str(path))
