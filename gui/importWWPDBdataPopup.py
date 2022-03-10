@@ -18,7 +18,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-10 17:52:45 +0000 (Thu, March 10, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -328,9 +328,9 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                         self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
                         self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
 
-                    MessageDialog.showInfo(self.title, f'Completed importing {xml_file}')
+                        MessageDialog.showInfo(self.title, f'Completed importing {xml_file}')
 
-        self.accept()
+                self.accept()
 
 if __name__ == '__main__':
     from ccpn.ui.gui.widgets.Application import TestApplication
