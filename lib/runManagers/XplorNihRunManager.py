@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-10 13:35:39 +0000 (Thu, March 10, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-10 17:00:12 +0000 (Thu, March 10, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -203,7 +203,7 @@ class XplorNihRunManager(RunManagerABC):
 
     #-------------------------------------------------------------------------------
 
-    def setupCalculation(self, useTimeStamp) -> Path:
+    def setupCalculation(self) -> Path:
         """This sets up the xplor_nih structure calculation;
         :return The absolute path to the run directory
         """
@@ -216,7 +216,7 @@ class XplorNihRunManager(RunManagerABC):
             raise RuntimeError('Undefined talosN path')
 
         # Create a new directory with a time stamp
-        _runPath = self.fetchDirectory(useTimeStamp=useTimeStamp)
+        _runPath = self.fetchDirectory()
 
         # step 1; create the Nef input file
         _nefInputPath = self.writeNefInputFile()
