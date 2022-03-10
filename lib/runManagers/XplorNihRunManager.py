@@ -18,8 +18,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-10 13:35:39 +0000 (Thu, March 10, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -80,12 +80,6 @@ class XplorNihRunManager(RunManagerABC):
     )
 
     ensembleDone = Bool(default_value=False).tag(info='flag to indicate if ensemble has been generated'
-    )
-
-    useParallel = Bool(default_value=False).tag(info='flag to indicate if parallel mode of xplor should be used'
-    )
-
-    numberOfCores = Int(default_value=20).tag(info='number of cores for xplor calculations if useParallel is True'
     )
 
 
@@ -205,6 +199,7 @@ class XplorNihRunManager(RunManagerABC):
         super().restoreState(runPath=runPath)
         # patch to check if calculation was done; look for 'fold' files (or directory)
         self.calculationDone = self.calculationDone or (len(list(self.runPath.glob('fold*'))) > 0)
+        self.processDone = self.processDone or (self.cleanupDone and self.ensembleDone)
 
     #-------------------------------------------------------------------------------
 

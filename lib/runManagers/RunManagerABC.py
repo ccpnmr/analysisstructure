@@ -19,8 +19,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-10 13:35:39 +0000 (Thu, March 10, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -88,6 +88,11 @@ class RunManagerABC(CcpNmrJson):
     )
 
     # setting up the script
+    useParallel = Bool(default_value=False).tag(info='flag to indicate if parallel mode should be used'
+    )
+
+    numberOfCores = Int(default_value=4).tag(info='number of cores for the calculations if useParallel is True'
+    )
     scriptPath = CPath(allow_none=False, default_value=_SCRIPT_PATH).tag(
                                     info='The (relative) path of the script, used in the structure calculation run'
     )
@@ -100,16 +105,24 @@ class RunManagerABC(CcpNmrJson):
     calculationDone = Bool(default_value=False).tag(
                                     info='flag to indicate if the calculation has been done'
     )
+    processDone = Bool(default_value=False).tag(
+                                    info='flag to indicate if the post-calculation processing has been done'
+    )
 
     def __init__(self, project, runName='run', runId=1):
         """
         :param project: the project instance
         """
         super().__init__()
+
         self.runType = self._RUN_TYPE
         self.runName = runName
         self.runId = runId
+
         self._project = project
+
+        # assure directory for RUN_TYPE
+        self._project.dataPath.fetchDir(self.runType)
         self._runPath = None
 
     @property
@@ -118,7 +131,7 @@ class RunManagerABC(CcpNmrJson):
         return self._project
 
     def _getDirName(self) -> str:
-        """Create a directory name from the current settings of runType, runName, runId and
+        """Create a directory name from the current settings of runName, runId and
         timestamp"""
         _dirName = '%s-%s' % (self.runName, self.runId)
         if self._timeStamp is not None:
