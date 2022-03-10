@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -41,6 +41,7 @@ from ccpn.ui.gui.widgets import Entry
 from ccpn.ui.gui.widgets.HLine import LabeledHLine
 from ccpn.ui.gui.widgets.FileDialog import OtherFileDialog, ProjectFileDialog
 from ccpn.ui.gui.widgets.MessageDialog import showWarning, progressManager
+from ccpn.ui.gui.widgets.Frame import Frame
 
 from ccpn.framework.Application import getApplication
 from ccpn.framework.Version import applicationVersion
@@ -122,6 +123,18 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         Label(self.mainWidget, text="Run number", grid=(row, 0), hAlign='right')
         self.runId = Entry.IntEntry(self.mainWidget, grid=(row, 1), editable=False)
 
+        row += 1
+        Label(self.mainWidget, text="State", grid=(row, 0), hAlign='right')
+        doneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1,2), setLayout=True)
+        self.setupDone = CheckBox.CheckBox(doneFrame, grid=(0, 0), text='setup done', checked=False)
+        self.setupDone.setEnabled(False)
+        self.calculationDone = CheckBox.CheckBox(doneFrame, grid=(0, 1), text='calculated', checked=False)
+        self.calculationDone.setEnabled(False)
+        self.processDone = CheckBox.CheckBox(doneFrame, grid=(0, 2), text='processed', checked=False)
+        self.processDone.setEnabled(False)
+        self.importDone = CheckBox.CheckBox(doneFrame, grid=(0, 3), text='imported', checked=False)
+        self.importDone.setEnabled(False)
+
         # settings
         row += 1
         LabeledHLine(self.mainWidget, text='Settings', grid=(row,0), gridSpan=(1,2),
@@ -157,30 +170,40 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         #             hPolicy='expanding')
         # _b.setFixedHeight(_height)
 
-        row += 1
-        Label(self.mainWidget, text="setup done", grid=(row, 0), hAlign='right')
-        self.setupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        self.setupDone.setEnabled(False)
+        # row += 1
+        # Label(self.mainWidget, text="setup done", grid=(row, 0), hAlign='right')
+        # self.setupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.setupDone.setEnabled(False)
+        #
+        # row += 1
+        # Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
+        # self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.calculationDone.setEnabled(False)
 
         row += 1
-        Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
-        self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        self.calculationDone.setEnabled(False)
-
-        row += 1
-        Label(self.mainWidget, text="cleanup done", grid=(row, 0), hAlign='right')
-        self.cleanupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        Label(self.mainWidget, text="Processed", grid=(row, 0), hAlign='right')
+        processDoneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1,2), setLayout=True)
+        self.cleanupDone = CheckBox.CheckBox(processDoneFrame, grid=(0, 0), text='cleanup', checked=False)
         self.cleanupDone.setEnabled(False)
-
-        row += 1
-        Label(self.mainWidget, text="violations done", grid=(row, 0), hAlign='right')
-        self.violationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        self.violationDone = CheckBox.CheckBox(processDoneFrame, grid=(0, 1), text='violations', checked=False)
         self.violationDone.setEnabled(False)
-
-        row += 1
-        Label(self.mainWidget, text="ensemble done", grid=(row, 0), hAlign='right')
-        self.ensembleDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        self.ensembleDone = CheckBox.CheckBox(processDoneFrame, grid=(0, 2), text='ensemble', checked=False)
         self.ensembleDone.setEnabled(False)
+
+        # row += 1
+        # Label(self.mainWidget, text="cleanup done", grid=(row, 0), hAlign='right')
+        # self.cleanupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.cleanupDone.setEnabled(False)
+        #
+        # row += 1
+        # Label(self.mainWidget, text="violations done", grid=(row, 0), hAlign='right')
+        # self.violationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.violationDone.setEnabled(False)
+        #
+        # row += 1
+        # Label(self.mainWidget, text="ensemble done", grid=(row, 0), hAlign='right')
+        # self.ensembleDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
+        # self.ensembleDone.setEnabled(False)
 
         row += 1
         Label(self.mainWidget, text="Generate violations.nef", grid=(row, 0), hAlign='right')
@@ -244,6 +267,8 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         self.cleanupDone.set(myRun.cleanupDone)
         self.violationDone.set(myRun.violationDone)
         self.ensembleDone.set(myRun.ensembleDone)
+
+        self.processDone.set(myRun.cleanupDone and myRun.ensembleDone)
 
         if      (not myRun.setupDone) or \
                 (not myRun.calculationDone) or \

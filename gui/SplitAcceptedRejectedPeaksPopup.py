@@ -17,8 +17,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 __modifiedBy__ = "$Author: Eliza $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-09 09:30:03 +0000 (Wed, March 09, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -66,6 +66,8 @@ def rejectPeaks(peakList, peaksWithoutRestraints):
             newPl = peakList.spectrum.newPeakList(comment = 'Rejected Peaks',
                                                   textColour = red,
                                                   symbolColour = red)
+
+            # with progressManager(minStep=0, maxStep=len(peaksWithoutRestraints)) as pg:
             for pk in peaksWithoutRestraints:
                 pk.copyTo(newPl)
                 pk.delete()
