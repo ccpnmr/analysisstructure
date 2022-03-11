@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-10 18:29:43 +0000 (Thu, March 10, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-11 15:07:06 +0000 (Fri, March 11, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -59,31 +59,29 @@ class CyanaRunManager(RunManagerABC):
 
     # cyana-specific
 
-    # program-defs; don't save these to json
-    _cyanaPath = CPath(allow_none=True, default_value=None).tag(
-                       info='The path of the cyana executable; typically set from preferences',
-                       saveToJson=False
-     )
+    # program-defs; these are not saved to json
+    # "redirect" the RunManagerABC definitions
+    _EXECUTABLE1 = CYANA_PATH
+    _cyanaPath = RunManagerABC._executable1     # just a better name
 
-    def __init__(self, project, cyanaPath = None, **kwds):
+
+    # # program-defs; don't save these to json
+    # _cyanaPath = CPath(allow_none=True, default_value=None).tag(
+    #                    info='The path of the cyana executable; typically set from preferences',
+    #                    saveToJson=False
+    #  )
+
+    def __init__(self, project, **kwds):
         """
         :param project: the project instance
-        :param cyanaPath: optionally: the path to cyana installation; (default taken from preferences)
         """
         super().__init__(project=project, **kwds)
 
         #TODO: check for minimal cyana version
 
-        #cyanaspecific
-        if cyanaPath is None and \
-            (_path := getPreferences().get(CYANA_PATH)) is not None and \
-            len(_path) > 0:
-
-            cyanaPath = _path
-
-        self._cyanaPath = aPath(cyanaPath)
-        if not self._cyanaPath.exists():
-            getLogger().warning('cyana executable not found at "%s"' % self._cyanaPath)
+        # if self._cyanaPath.exists():
+        #     pass
+        #     getLogger().warning(f'Some message')
 
     # def restoreState(self, runPath=None):
     #     """Restore the settings from json-file in directory runPath

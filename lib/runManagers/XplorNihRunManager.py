@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-10 17:00:12 +0000 (Thu, March 10, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-11 15:07:06 +0000 (Fri, March 11, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -82,52 +82,24 @@ class XplorNihRunManager(RunManagerABC):
     ensembleDone = Bool(default_value=False).tag(info='flag to indicate if ensemble has been generated'
     )
 
+    # program-defs; these are not saved to json
+    # "redirect" the RunManagerABC definitions
+    _EXECUTABLE1 = XPLOR_NIH_PATH
+    _xplorPath = RunManagerABC._executable1     # just a better name
 
-    # program-defs; don't save these to json
-    _xplorPath = CPath(allow_none=True, default_value=None).tag(
-                                     info='The path of the xplor_nih executable; typically set from preferences',
-                                     saveToJson=False
-     )
-
-    _talosnPath = CPath(allow_none=True, default_value=None).tag(
-                                      info='The path of the talosn executable; typically set from preferences',
-                                      saveToJson=False
-     )
+    _EXECUTABLE2 = TALOS_PATH
+    _talosnPath = RunManagerABC._executable2     # just a better name
 
 
-    def __init__(self, project, xplorPath = None, talosnPath=None, **kwds):
+    def __init__(self, project, **kwds):
         """
         :param project: the project instance
-        :param xplorPath: optionally: the path to xplor installation; (default taken from preferences)
-        :param talosnPath: optionally: the path to talosN installation; (default taken from preferences)
         """
         super().__init__(project=project, **kwds)
 
         #TODO: check for minimal xplor version
-
-        #xplor_nih specific
-        if xplorPath is None and \
-            (_path := getPreferences().get(XPLOR_NIH_PATH)) is not None and \
-            len(_path) > 0:
-
-            xplorPath = _path
-
-        self._xplorPath = aPath(xplorPath)
-        if not self._xplorPath.exists():
-            getLogger().warning('xplor_nih executable not found at "%s"' % self._xplorPath)
         if self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
             getLogger().warning('xplor_nih Nef files directory not found at "%s"' % self._xplorFilesDirectory)
-
-        # Path for TalosN executable (depending where the calculation is run).
-        if talosnPath is None and \
-            (_path := getPreferences().get(TALOS_PATH)) is not None and \
-            len(_path) > 0:
-
-            talosnPath = _path
-
-        self._talosnPath = aPath(talosnPath)
-        if not self._talosnPath.exists():
-            getLogger().warning('TalosN executable not found at "%s"' % self._talosnPath)
 
     @property
     def _xplorRootDirectory(self):
