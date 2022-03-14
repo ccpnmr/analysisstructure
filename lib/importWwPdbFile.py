@@ -1,6 +1,6 @@
 """
 Import of wwPDB xml validation file
-Adpated from Eliza's code
+Adapted from Eliza's code
 """
 #=========================================================================================
 # Licence, Reference and Credits
@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-10 17:52:45 +0000 (Thu, March 10, 2022) $"
+__dateModified__ = "$dateModified: 2022-03-10 18:29:43 +0000 (Thu, March 10, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
