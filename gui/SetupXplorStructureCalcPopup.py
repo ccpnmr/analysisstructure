@@ -15,8 +15,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-03-25 15:13:49 +0000 (Fri, March 25, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -265,13 +265,13 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
             MessageDialog.showWarning(self.title, 'Please include at least one PeakList')
             return
 
-        # setup the the calculation
-        xplorPath = self.xplorPath.get()
-        talosnPath = self.talosnPath.get()
+        # set up the calculation
+        # xplorPath = self.xplorPath.get()
+        # talosnPath = self.talosnPath.get()
 
         myRun = XplorNihRunManager(project = self.project,
                                    runName = runName, runId =runID,
-                                   xplorPath=xplorPath, talosnPath=talosnPath
+                                   # xplorPath=xplorPath, talosnPath=talosnPath
                                    )
         myRun.chemicalShiftList = csList
         myRun.chain = chain
@@ -295,10 +295,13 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
 
 if __name__ == '__main__':
-    from ccpn.ui.gui.widgets.Application import TestApplication
-    # app = TestApplication()
-    popup = SetupXplorStructureCalculationPopup(mainWindow=mainWindow)
-    popup.show()
-    popup.raise_()
-    # app.start()
+    from ccpn.ui.gui.widgets.Application import newTestApplication
+    from ccpn.framework.Application import getApplication
+
+
+    _app = newTestApplication()
+    application = getApplication()
+
+    popup = SetupXplorStructureCalculationPopup()
+    popup.exec_()
 

@@ -18,8 +18,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-11 15:07:06 +0000 (Fri, March 11, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-03-25 15:13:49 +0000 (Fri, March 25, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -98,7 +98,7 @@ class XplorNihRunManager(RunManagerABC):
         super().__init__(project=project, **kwds)
 
         #TODO: check for minimal xplor version
-        if self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
+        if self._xplorPath is not None and self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
             getLogger().warning('xplor_nih Nef files directory not found at "%s"' % self._xplorFilesDirectory)
 
     @property
@@ -175,7 +175,7 @@ class XplorNihRunManager(RunManagerABC):
 
     #-------------------------------------------------------------------------------
 
-    def setupCalculation(self) -> Path:
+    def setupCalculation(self, useTimeStamp) -> Path:
         """This sets up the xplor_nih structure calculation;
         :return The absolute path to the run directory
         """
