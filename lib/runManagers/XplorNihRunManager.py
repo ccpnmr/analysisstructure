@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-25 15:13:49 +0000 (Fri, March 25, 2022) $"
+__dateModified__ = "$dateModified: 2022-04-29 13:28:41 +0100 (Fri, April 29, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -440,7 +440,7 @@ alias talosn='{self._talosnPath}'
 
 pyXplor <<EOF
 from nefTools import *
-nef = readNEF('{{name}}.nef') 
+nef = readNEF('${{name}}.nef') 
 print("%25s %6s" % ("Spectrum Name", "Num Peaks"))
 for n in getBlockNames(nef, 'spectrum'):
     print("%25s %6d" %(n, len(getBlock(nef,'spectrum',n).nef_peak.index)))
