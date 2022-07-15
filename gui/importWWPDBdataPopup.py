@@ -18,7 +18,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-07-15 16:06:17 +0100 (Fri, July 15, 2022) $"
+__dateModified__ = "$dateModified: 2022-07-15 17:20:11 +0100 (Fri, July 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -39,6 +39,7 @@ from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.ListWidget import ListWidgetPair
 from ccpn.ui.gui.widgets.Button import Button
 from ccpn.ui.gui.lib.GuiPath import PathEdit
+from ccpn.ui.gui.widgets.Frame import Frame
 from ccpn.ui.gui.widgets.Label import Label
 from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.ui.gui.widgets import CheckBox, LineEdit
@@ -221,78 +222,80 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         # enable the buttons
         # self.tipText = ''
         # self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Import data', enabled=True)
+        self.setUserButton(text='Import data', tipText='Import data from xml-file into project', callback=self._importData)
+
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
+
         self.__postInit__()
         # self._okButton = self.dialogButtons.button(self.OKBUTTON)
 
     def _createWidgets(self):
 
         _height = 30
+        _col1 = 0
+        _col2 = 3
+
         row = -1
 
         row += 1
-        self.pathLabel = Label(self.mainWidget, text="Path to wwPDB XML report", grid=(row, 0), hAlign='right')
-        self.pathData = PathEdit(self.mainWidget, grid=(row, 1), vAlign='t', )
+        pathFrame = Frame(parent=self.mainWidget, setLayout=True, grid=(0,0), gridSpan=(1,5))
+        self.pathLabel = Label(pathFrame, text="Path to wwPDB XML report", grid=(row, 0), hAlign='left')
+        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1,1), vAlign='t')
         self.pathData.setMinimumWidth(400)
-        # self.pathData.setText('/Users/eliza/Documents/structure_workshop/xplorNihData/structure_3f_2021-08-23_done/D_9100063355_val-data_P1.xml')
-        self.pathDataButton = Button(self.mainWidget, grid=(row, 2), callback=self._getPathFromDialog,
+        self.pathDataButton = Button(pathFrame, grid=(0, 2), callback=self._getPathFromDialog,
                                            icon='icons/directory', hPolicy='fixed')
 
         row += 1
-        LabeledHLine(self.mainWidget, text='wwPDB violated Restraints Table', grid=(row,1), gridSpan=(1,1),
-                     style='DashLine', colour=self._GREY, sides='both')
+        LabeledHLine(self.mainWidget, text='XML report', grid=(row,0), gridSpan=(1,2),
+                     style='SolidLine', colour=self._GREY, sides='both')
+
+        LabeledHLine(self.mainWidget, text='Project Destinations', grid=(row, _col2), gridSpan=(1,2),
+                     style='SolidLine', colour=self._GREY, sides='both')
 
         row += 1
-        self.checkLabel = Label(self.mainWidget, text="Import", grid=(row, 0), hAlign='right')
-        self.checkBox = CheckBox.CheckBox(self.mainWidget,grid=(row,1), checked=True,
-                                          callback=self._updateCallback)
 
-        row += 1
-        Label(self.mainWidget, text="Use name", grid=(row, 0), hAlign='right')
-        self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violatedRestraints', grid=(row,1),
-                                          textAlignment='left')
-        self.violName.setMinimumWidth(400)
-
-        row += 1
-        LabeledHLine(self.mainWidget, text='wwPDB Ramachandran Table', grid=(row,1), gridSpan=(1,1),
-                     style='DashLine', colour=self._GREY, sides='both')
-
-        row += 1
-        self.checkLabel1 = Label(self.mainWidget, text="Import", grid=(row, 0), hAlign='right')
-        self.checkBox1 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
-                                           callback=self._updateCallback)
-
-        row += 1
-        Label(self.mainWidget, text="Use name", grid=(row, 0), hAlign='right')
-        self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row,1),
-                                          textAlignment='left')
-        self.ramaName.setMinimumWidth(400)
-
-        # Actions
-        row += 1
-        LabeledHLine(self.mainWidget, text='Project', grid=(row,0), gridSpan=(1,2),
-                     style='DashLine', colour=self._GREY)
-
-        row += 1
-        self.pathLabel = Label(self.mainWidget, text="structureData", grid=(row, 0), hAlign='right')
+        self.pathLabel = Label(self.mainWidget, text="StructureData", grid=(row, _col2), hAlign='right')
         self.structureDataWidget = StructureDataPulldown(
                                                parent=self.mainWidget,
                                                mainWindow=self.mainWindow,
                                                labelText='',  # effectively removes the label
                                                default=None,
-                                               grid=(row, 1), gridSpan=(1, 1), minimumWidths=(0, 400),
+                                               grid=(row, _col2+1), gridSpan=(1, 1), minimumWidths=(0, 400),
                                                showSelectName=True,
                                                sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
                                                )
-                                                         # self.mainWidget, showSelectName=True,
-                                                         # labelText='',
-                                                         # grid=(row,1))
+
 
         row += 1
-        self.importButton = Button(self.mainWidget, grid=(row, 1), text='Import data', callback=self._importData,
-                                    hPolicy='expanding')
-        self.importButton.setFixedHeight(_height)
+        self.checkLabel = Label(self.mainWidget, text="Import violated Restraints", grid=(row, 0), hAlign='right')
+        self.checkBox = CheckBox.CheckBox(self.mainWidget,grid=(row,1), checked=True,
+                                          callback=self._updateCallback)
+
+        # row += 1
+        Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
+        self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violatedRestraints', grid=(row,_col2+1),
+                                          textAlignment='left')
+        self.violName.setMinimumWidth(100)
+
+
+        row += 1
+        self.checkLabel1 = Label(self.mainWidget, text="Import Ramachandran", grid=(row, 0), hAlign='right')
+        self.checkBox1 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
+                                           callback=self._updateCallback)
+
+        # row += 1
+        Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
+        self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row,_col2+1),
+                                          textAlignment='left')
+        self.ramaName.setMinimumWidth(100)
+
+
+        # row += 1
+        # self.importButton = Button(self.mainWidget, grid=(row, _col2), gridSpan=(1,2),
+        #                             text='Import data', callback=self._importData,
+        #                             hPolicy='expanding')
+        # self.importButton.setFixedHeight(_height)
 
         # Try to set a sensible initial path
         _path = self.project.application.dataPath
