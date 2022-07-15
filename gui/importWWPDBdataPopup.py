@@ -18,7 +18,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-10 17:52:45 +0000 (Thu, March 10, 2022) $"
+__dateModified__ = "$dateModified: 2022-07-15 16:06:17 +0100 (Fri, July 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -44,6 +44,7 @@ from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.ui.gui.widgets import CheckBox, LineEdit
 from ccpn.ui.gui.widgets.FileDialog import OtherFileDialog
 from ccpn.ui.gui.widgets.HLine import LabeledHLine
+from ccpn.ui.gui.widgets.PulldownListsForObjects import StructureDataPulldown
 
 from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking
 from ccpn.core.DataTable import TableFrame
@@ -79,7 +80,10 @@ def removeSpaces(txt):
     return ','.join(txt.split())
 
 
-def getViolationTable(xroot):
+def getViolationTable(xroot) -> pd.DataFrame:
+    """Parse the xml xroot into panda's dataFrame
+    :return panda's DataFrame
+    """
     rows = []
     for LineInTheRoot in xroot.iter('violated_distance_restraint'):
         rows.append(LineInTheRoot.attrib)
@@ -129,7 +133,10 @@ def getSimpleViolationTable(xroot):
     return violatedSimplified_DataFrame
 
 
-def getRamachandranTable(xroot):
+def getRamachandranTable(xroot) -> pd.DataFrame:
+    """Parse the xroot xml tree for Ramachandran violation data
+    :return panda's DataFrame
+    """
     rows = []
     for LineInTheRoot in xroot.iter('ModelledSubgroup'):
         rows.append(LineInTheRoot.attrib)
@@ -148,7 +155,10 @@ def getRamachandranTable(xroot):
     return ramachandranTable
 
 
-def getSimpleRamachandranTable(xroot):
+def getSimpleRamachandranTable(xroot) -> pd.DataFrame:
+    """Parse the xroot xml tree for Ramachandran violation data; create simplified version
+    :return panda's DataFrame
+    """
     rows = []
     ramaSimplified_dict = {'residue': [], 'favored': [], 'allowed': [], 'outlier': []}
     for LineInTheRoot in xroot.iter('ModelledSubgroup'):
@@ -230,7 +240,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                                            icon='icons/directory', hPolicy='fixed')
 
         row += 1
-        LabeledHLine(self.mainWidget, text='Violated Restraints Table', grid=(row,1), gridSpan=(1,1),
+        LabeledHLine(self.mainWidget, text='wwPDB violated Restraints Table', grid=(row,1), gridSpan=(1,1),
                      style='DashLine', colour=self._GREY, sides='both')
 
         row += 1
@@ -245,7 +255,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self.violName.setMinimumWidth(400)
 
         row += 1
-        LabeledHLine(self.mainWidget, text='Ramachandran Table', grid=(row,1), gridSpan=(1,1),
+        LabeledHLine(self.mainWidget, text='wwPDB Ramachandran Table', grid=(row,1), gridSpan=(1,1),
                      style='DashLine', colour=self._GREY, sides='both')
 
         row += 1
@@ -261,8 +271,23 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         # Actions
         row += 1
-        LabeledHLine(self.mainWidget, text='Actions', grid=(row,0), gridSpan=(1,2),
+        LabeledHLine(self.mainWidget, text='Project', grid=(row,0), gridSpan=(1,2),
                      style='DashLine', colour=self._GREY)
+
+        row += 1
+        self.pathLabel = Label(self.mainWidget, text="structureData", grid=(row, 0), hAlign='right')
+        self.structureDataWidget = StructureDataPulldown(
+                                               parent=self.mainWidget,
+                                               mainWindow=self.mainWindow,
+                                               labelText='',  # effectively removes the label
+                                               default=None,
+                                               grid=(row, 1), gridSpan=(1, 1), minimumWidths=(0, 400),
+                                               showSelectName=True,
+                                               sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
+                                               )
+                                                         # self.mainWidget, showSelectName=True,
+                                                         # labelText='',
+                                                         # grid=(row,1))
 
         row += 1
         self.importButton = Button(self.mainWidget, grid=(row, 1), text='Import data', callback=self._importData,
@@ -299,9 +324,12 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         if self.project:
             xml_file = self.pathData.get()
-
-            if not xml_file:
+            if not xml_file:  # returned an empty string
                 MessageDialog.showWarning('', 'Set the path to wwPDB XML report')
+                return
+
+            if (structureData := self.structureDataWidget.getSelectedObject()) is None:
+                MessageDialog.showWarning('', 'Select a StructureData instance first')
                 return
 
             # run the calculation
@@ -313,24 +341,27 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                     xroot = xtree.getroot()
 
                     if self.checkBox.isChecked():
-                        _dataA = TableFrame(getViolationTable(xroot))
+                        _dataA = getViolationTable(xroot)
+                        structureData.newViolationTable(name=self.violName.text(), data=_dataA, comment='violated restraints from PDB')
+
+                        # self.project.newDataTable(name=self.violName.text(), data=_dataA, comment='violated restraints from PDB')
                         # _dataB = TableFrame(getSimpleViolationTable(xroot))
-                        self.project.newDataTable(name=self.violName.text(), data=_dataA, comment='violated restraints from PDB')
                         # self.project.newDataTable(name=self.violName.text()+'_simple', data=_dataB, comment='simplified violations from PDB')
 
                     if self.checkBox1.isChecked():
-                        tempRama1 = getRamachandranTable(xroot)
-                        tempRama2 = getSimpleRamachandranTable(xroot)
-                        _data1 = TableFrame(tempRama1)
-                        _data2 = TableFrame(tempRama2)
+                        _data1 = getRamachandranTable(xroot)
+                        structureData.newViolationTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
+
+                        _data2 = getSimpleRamachandranTable(xroot)
+                        structureData.newViolationTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
+
                         # tempGrp = TableFrame(tempRama.groupby(by = ['chain','resnum','said','ent', 'seq','resname'])['rama'].value_counts())
+                        # self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
+                        # self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
 
-                        self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
-                        self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
+                    MessageDialog.showInfo(self.title, f'Completed importing {xml_file}')
 
-                        MessageDialog.showInfo(self.title, f'Completed importing {xml_file}')
-
-                self.accept()
+            self.accept()
 
 if __name__ == '__main__':
     from ccpn.ui.gui.widgets.Application import TestApplication
