@@ -10,12 +10,12 @@ __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliz
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 11:18:02 +0000 (Wed, March 09, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-11-24 11:29:09 +0000 (Thu, November 24, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -89,7 +89,8 @@ class Structure(Assign):
     def _restrictedPeakPickCallback(self):
         from ccpn.ui.gui.widgets.MessageDialog import showWarning
         from ccpn.AnalysisStructure.gui.popups.RestrictedPeakPickPopup import RestrictedPeakPickPopup
-        if len(self.current.peaks)==0:
+
+        if len(self.current.peaks) == 0:
             showWarning('No current peaks', 'Select peak(s) to start Restricted Peak Pick on a target spectrum.')
             return
         popup = RestrictedPeakPickPopup(mainWindow=self.ui.mainWindow)
@@ -98,32 +99,42 @@ class Structure(Assign):
 
     def _removeDiagonalPeaksCallback(self):
         from ccpn.AnalysisStructure.gui.popups.DeleteDiagonalPeaksPopup import DeleteDiagonalPeaksPopup
+
         popup = DeleteDiagonalPeaksPopup(mainWindow=self.ui.mainWindow)
         popup.show()
         popup.raise_()
 
     def _setupXPLORCalculationCallback(self):
         from ccpn.AnalysisStructure.gui.SetupXplorStructureCalcPopup import SetupXplorStructureCalculationPopup
+
         popup = SetupXplorStructureCalculationPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
         popup.exec()
 
     def _processXPLORCalculationCallback(self):
         from ccpn.AnalysisStructure.gui.ProcessXplorStructureCalculationPopup import ProcessXplorCalculationFolderPopup
+
         popup = ProcessXplorCalculationFolderPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
         popup.exec()
 
     def _splitAcceptedRejectedPeaksCallback(self):
         from ccpn.AnalysisStructure.gui.SplitAcceptedRejectedPeaksPopup import SplitAcceptedRejectedPeaksPopup
+
         popup = SplitAcceptedRejectedPeaksPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
         popup.exec()
 
-    def _createRestraintAnalysisResultsCallback(self, position='top', relativeTo=None):
+    def _createRestraintAnalysisResultsCallback(self):  # , position='top', relativeTo=None):
         """Display the Create Restraint Analysis Results Plugin
         """
-        from ccpn.plugins.ViolationResults import ViolationResultsPlugin
-        self.ui.mainWindow.startPlugin(ViolationResultsPlugin)
+        # from ccpn.plugins.ViolationResults import ViolationResultsPlugin
+        # self.ui.mainWindow.startPlugin(ViolationResultsPlugin)
+
+        from ccpn.AnalysisStructure.gui.popups.RestraintAnalysisPopup import RestraintAnalysisPopup
+
+        popup = RestraintAnalysisPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
+        popup.exec_()
 
     def _importWWPDBValidationCallback(self):
         from ccpn.AnalysisStructure.gui.importWWPDBdataPopup import ImportWWPDBdataPopup
+
         popup = ImportWWPDBdataPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
         popup.exec()
