@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-11-24 11:29:10 +0000 (Thu, November 24, 2022) $"
+__dateModified__ = "$dateModified: 2022-11-24 19:03:30 +0000 (Thu, November 24, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -172,18 +172,11 @@ class RestraintAnalysisWidget(ScrollableFrame):
         self._violationNotifier = notifierBase.setNotifier(self.project, [Notifier.CREATE, Notifier.DELETE, Notifier.CHANGE, Notifier.RENAME],
                                                            ViolationTable.__name__, self._violationCallback, onceOnly=True)
 
-    def _unregisterNotifiers(self):
-        """Add notifiers to handle violation-tables
-        """
-        # SHOULD be removed when closing the notifierBase widget
-        pass
-
     def close(self) -> bool:
         """Clean up and close
         """
         if self._notifiersEnabled and self._violationNotifier:
             self._violationNotifier.unRegister()
-        # or self._unregisterNotifiers()
         if self._rTable:
             self._rTable.unRegister()
         return super().close()
@@ -376,22 +369,10 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
         """
         self._restraintAnalysisFrame._populate()
 
-    # def unRegister(self):
-    #     """Un-register notifiers
-    #     """
-    #     pass
-    #
-    # def accept(self):
-    #     """Create button has been clicked
-    #     """
-    #     self.unRegister()
-    #     super().accept()
-    #
-    # def reject(self) -> None:
-    #     """Create button has been clicked
-    #     """
-    #     self.unRegister()
-    #     super().reject()
+    def _cleanupDialog(self):
+        """Clean up notifiers on closing
+        """
+        self._restraintAnalysisFrame.close()
 
     def _setCreateButtonEnabled(self, value: bool = True):
         self._createButton.setEnabled(value)

@@ -1,4 +1,3 @@
-
 """
 Alpha version of a popup for setting up a structure calculation using Xplor-NIH calculations.
 """
@@ -11,12 +10,12 @@ __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliz
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-25 15:13:49 +0000 (Fri, March 25, 2022) $"
+__dateModified__ = "$dateModified: 2022-11-24 19:03:30 +0000 (Thu, November 24, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -50,7 +49,7 @@ from ccpn.ui.gui.widgets.Frame import Frame
 from ccpn.ui.gui.popups.PreferencesPopup import PreferencesPopup
 
 from ccpn.framework.Application import getApplication
-from ccpn.framework.Preferences import getPreferences, XPLOR_NIH_PATH,TALOS_PATH
+from ccpn.framework.Preferences import getPreferences, XPLOR_NIH_PATH, TALOS_PATH
 
 from ccpn.core.lib.ContextManagers import catchExceptions
 
@@ -66,7 +65,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
     title = 'Setup Xplor_nih Structure Calculation (Alpha)'
 
-    def __init__(self, parent=None, mainWindow=None, title=title,  **kwds):
+    def __init__(self, parent=None, mainWindow=None, title=title, **kwds):
         super().__init__(parent, setLayout=True, windowTitle=title,
                          size=(500, 10), minimumSize=None, **kwds)
 
@@ -104,7 +103,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         #                                    icon='icons/directory', hPolicy='fixed')
 
         row += 1
-        Label(self.mainWidget, text="Run name", grid=(row, 0), hAlign='right' )
+        Label(self.mainWidget, text="Run name", grid=(row, 0), hAlign='right')
         self.runName = Entry.Entry(self.mainWidget, grid=(row, 1))
         self.runName.set('run')
 
@@ -120,7 +119,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         row += 1
         Label(self.mainWidget, text="State", grid=(row, 0), hAlign='right')
-        doneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1,2), setLayout=True)
+        doneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1, 2), setLayout=True)
         self.setupDone = CheckBox.CheckBox(doneFrame, grid=(0, 0), text='setup done', checked=False)
         self.setupDone.setEnabled(False)
         self.calculationDone = CheckBox.CheckBox(doneFrame, grid=(0, 1), text='calculated', checked=False)
@@ -132,7 +131,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         # settings
         row += 1
-        LabeledHLine(self.mainWidget, text='Settings', grid=(row,0), gridSpan=(1,2),
+        LabeledHLine(self.mainWidget, text='Settings', grid=(row, 0), gridSpan=(1, 2),
                      style='DashLine', colour=self._GREY)
 
         _preferences = getPreferences()
@@ -163,39 +162,39 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         # input data
         row += 1
-        LabeledHLine(self.mainWidget, text='Input data', grid=(row,0), gridSpan=(1,2),
+        LabeledHLine(self.mainWidget, text='Input data', grid=(row, 0), gridSpan=(1, 2),
                      style='DashLine', colour=self._GREY)
 
         row += 1
         Label(self.mainWidget, text="ChemicalShiftList:", grid=(row, 0), hAlign='right')
         self.cslWidget = ChemicalShiftListPulldown(parent=self.mainWidget,
-                                         mainWindow=self.mainWindow,
-                                         grid=(row, 1),
-                                         showSelectName=True,
-                                         callback=None,
-                                         labelText=''  # effectively not showing the label
-                                        )
+                                                   mainWindow=self.mainWindow,
+                                                   grid=(row, 1),
+                                                   showSelectName=True,
+                                                   callback=None,
+                                                   labelText=''  # effectively not showing the label
+                                                   )
 
         row += 1
         Label(self.mainWidget, text="Chain:", grid=(row, 0), hAlign='right')
         self.mcWidget = ChainPulldown(parent=self.mainWidget,
-                                         mainWindow=self.mainWindow,
-                                         grid=(row, 1),
-                                         showSelectName=True,
-                                         # fixedWidths=(None, 300),
-                                         callback=None,
-                                         labelText = ''
+                                      mainWindow=self.mainWindow,
+                                      grid=(row, 1),
+                                      showSelectName=True,
+                                      # fixedWidths=(None, 300),
+                                      callback=None,
+                                      labelText=''
                                       )
 
         row += 1
-        self.plsLabel = Label(self.mainWidget, text='PeakLists:', grid=(row, 0),  hAlign='right')
-        self.plsWidget = ListWidgetPair(self.mainWidget, grid=(row, 1), gridSpan=(1,1))
+        self.plsLabel = Label(self.mainWidget, text='PeakLists:', grid=(row, 0), hAlign='right')
+        self.plsWidget = ListWidgetPair(self.mainWidget, grid=(row, 1), gridSpan=(1, 1))
         self.plsWidget.setMinimumHeight(150)
 
         # Actions
         row += 1
-        LabeledHLine(self.mainWidget, text='Actions', grid=(row,0), gridSpan=(1,2),
-                         style='DashLine', colour=self._GREY)
+        LabeledHLine(self.mainWidget, text='Actions', grid=(row, 0), gridSpan=(1, 2),
+                     style='DashLine', colour=self._GREY)
 
         # row += 1
         # Label(self.mainWidget, text="setup done", grid=(row, 0), hAlign='right')
@@ -219,8 +218,8 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         """
         _preferences = getPreferences()
         popup = PreferencesPopup(parent=self.mainWindow, mainWindow=self.mainWindow,
-                                 preferences = _preferences
-                                )
+                                 preferences=_preferences
+                                 )
         popup.tabWidget.setCurrentIndex(3)
         popup.exec()
         self.xplorPath.set(_preferences.get(XPLOR_NIH_PATH))
@@ -233,7 +232,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
             self.plsWidget._populate(self.plsWidget.rightList, self.project.peakLists)
 
     def _getPathFromDialog(self):
-        dialog = OtherFileDialog(parent=self.mainWindow, _useDirectoryOnly=True,)
+        dialog = OtherFileDialog(parent=self.mainWindow, _useDirectoryOnly=True, )
         dialog._show()
         path = dialog.selectedFile()
         if path:
@@ -242,7 +241,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
     def _setupXplorCalculation(self):
         """Clicked 'setup': setup the calculation
         """
-        from  ccpn.AnalysisStructure.lib.runManagers.XplorNihRunManager import XplorNihRunManager
+        from ccpn.AnalysisStructure.lib.runManagers.XplorNihRunManager import XplorNihRunManager
 
         if self.project is None:
             raise RuntimeError('Undefined project')
@@ -269,8 +268,8 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         # xplorPath = self.xplorPath.get()
         # talosnPath = self.talosnPath.get()
 
-        myRun = XplorNihRunManager(project = self.project,
-                                   runName = runName, runId =runID,
+        myRun = XplorNihRunManager(project=self.project,
+                                   runName=runName, runId=runID,
                                    # xplorPath=xplorPath, talosnPath=talosnPath
                                    )
         myRun.chemicalShiftList = csList
@@ -293,11 +292,26 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
                                    f'Created directory {_runDir}\n\nplease run "{myRun.scriptPath}" in there'
                                    )
 
+    def _cleanupDialog(self):
+        """Clean up notifiers for closing
+        """
+        if self.cslWidget:
+            self.cslWidget.unRegister()
+        if self.mcWidget:
+            self.mcWidget.unRegister()
 
-if __name__ == '__main__':
+    def accept(self) -> None:
+        self._cleanupDialog()
+        return super().accept()
+
+    def reject(self) -> None:
+        self._cleanupDialog()
+        return super().reject()
+
+
+def main():
     from ccpn.ui.gui.widgets.Application import newTestApplication
     from ccpn.framework.Application import getApplication
-
 
     _app = newTestApplication()
     application = getApplication()
@@ -305,3 +319,6 @@ if __name__ == '__main__':
     popup = SetupXplorStructureCalculationPopup()
     popup.exec_()
 
+
+if __name__ == '__main__':
+    main()

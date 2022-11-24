@@ -1,4 +1,3 @@
-
 """
 Alpha version of a popup for importing selected data from PDB XML reports.
 """
@@ -11,14 +10,14 @@ __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliz
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-07-15 17:20:11 +0100 (Fri, July 15, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-11-24 19:03:30 +0000 (Thu, November 24, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -93,7 +92,7 @@ def getViolationTable(xroot) -> pd.DataFrame:
 
     # I do not need those columns at the moment:
     columnsToDropOff = ['altcode_1', 'altcode_2', 'chain_1', 'chain_2', 'ent_1', 'ent_2', 'said_1', 'said_2',
-                          'icode_1', 'icode_2', ]
+                        'icode_1', 'icode_2', ]
     pdbViolatedRestrTable = pdbViolatedRestrTable.drop(columns=columnsToDropOff, axis=1)
 
     pdbViolatedRestrTable['violation'] = pd.to_numeric(pdbViolatedRestrTable['violation'], errors='coerce')
@@ -108,13 +107,13 @@ def getSimpleViolationTable(xroot):
 
     pdbViolatedRestrTable = pd.DataFrame(rows)
 
-    violatedSimplified_dict = {'restraintList':[], 'restraint_id': [], 'resname_1': [], 'resnum_1': [], 'atom_1': [], 'resname_2': [], 'resnum_2': [], 'atom_2': [], 'model': [], 'violation': []}
-    violatedSimplified_dict = {'restraintList':[], 'restraint_id': [], 'model': [], 'violation': []}
+    violatedSimplified_dict = {'restraintList': [], 'restraint_id': [], 'resname_1': [], 'resnum_1': [], 'atom_1': [], 'resname_2': [], 'resnum_2': [], 'atom_2': [], 'model': [], 'violation': []}
+    violatedSimplified_dict = {'restraintList': [], 'restraint_id': [], 'model': [], 'violation': []}
 
     count = 0
     for eachRestraintList in pdbViolatedRestrTable['rlist_id'].unique():
         for eachRestraint in pdbViolatedRestrTable.loc[(pdbViolatedRestrTable['rlist_id'] == eachRestraintList)]['rest_id']:  # .unique():
-            count = count +1
+            count = count + 1
             # print(eachRestraintList, eachRestraint)
 
             for model in pdbViolatedRestrTable.loc[(pdbViolatedRestrTable['rest_id'] == eachRestraint) & (pdbViolatedRestrTable['rlist_id'] == eachRestraintList), 'model'].unique():
@@ -168,8 +167,8 @@ def getSimpleRamachandranTable(xroot) -> pd.DataFrame:
     ramachandranTable = pd.DataFrame(rows)
 
     # I do not need those columns at the moment:
-#             columnsToDropOff = ['altcode', 'chain', 'ent', 'said','icode', ]
-#             ramachandranTable = ramachandranTable.drop(columns=columnsToDropOff, axis=1)
+    #             columnsToDropOff = ['altcode', 'chain', 'ent', 'said','icode', ]
+    #             ramachandranTable = ramachandranTable.drop(columns=columnsToDropOff, axis=1)
 
     ramachandranTable['resnum'] = pd.to_numeric(ramachandranTable['resnum'], downcast="integer",
                                                 errors='coerce')
@@ -179,11 +178,11 @@ def getSimpleRamachandranTable(xroot) -> pd.DataFrame:
     for residue in ramachandranTable['resnum'].unique():
         ramaSimplified_dict["residue"].append(residue)
         ramaSimplified_dict["favored"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
-                    ramachandranTable['rama'] == 'Favored')]['model'].count())
+                ramachandranTable['rama'] == 'Favored')]['model'].count())
         ramaSimplified_dict["allowed"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
-                    ramachandranTable['rama'] == 'Allowed')]['model'].count())
+                ramachandranTable['rama'] == 'Allowed')]['model'].count())
         ramaSimplified_dict["outlier"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
-                    ramachandranTable['rama'] == 'OUTLIER')]['model'].count())
+                ramachandranTable['rama'] == 'OUTLIER')]['model'].count())
 
     ramaSimplified_DataFrame = pd.DataFrame.from_dict(ramaSimplified_dict)
 
@@ -201,7 +200,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
     title = 'Import wwPDB data (Alpha)'
 
-    def __init__(self, parent=None, mainWindow=None, title=title,  **kwds):
+    def __init__(self, parent=None, mainWindow=None, title=title, **kwds):
         super().__init__(parent, setLayout=True, windowTitle=title,
                          size=(500, 10), minimumSize=None, **kwds)
 
@@ -239,45 +238,43 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         row = -1
 
         row += 1
-        pathFrame = Frame(parent=self.mainWidget, setLayout=True, grid=(0,0), gridSpan=(1,5))
+        pathFrame = Frame(parent=self.mainWidget, setLayout=True, grid=(0, 0), gridSpan=(1, 5))
         self.pathLabel = Label(pathFrame, text="Path to wwPDB XML report", grid=(row, 0), hAlign='left')
-        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1,1), vAlign='t')
+        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1, 1), vAlign='t')
         self.pathData.setMinimumWidth(400)
         self.pathDataButton = Button(pathFrame, grid=(0, 2), callback=self._getPathFromDialog,
-                                           icon='icons/directory', hPolicy='fixed')
+                                     icon='icons/directory', hPolicy='fixed')
 
         row += 1
-        LabeledHLine(self.mainWidget, text='XML report', grid=(row,0), gridSpan=(1,2),
+        LabeledHLine(self.mainWidget, text='XML report', grid=(row, 0), gridSpan=(1, 2),
                      style='SolidLine', colour=self._GREY, sides='both')
 
-        LabeledHLine(self.mainWidget, text='Project Destinations', grid=(row, _col2), gridSpan=(1,2),
+        LabeledHLine(self.mainWidget, text='Project Destinations', grid=(row, _col2), gridSpan=(1, 2),
                      style='SolidLine', colour=self._GREY, sides='both')
 
         row += 1
 
         self.pathLabel = Label(self.mainWidget, text="StructureData", grid=(row, _col2), hAlign='right')
         self.structureDataWidget = StructureDataPulldown(
-                                               parent=self.mainWidget,
-                                               mainWindow=self.mainWindow,
-                                               labelText='',  # effectively removes the label
-                                               default=None,
-                                               grid=(row, _col2+1), gridSpan=(1, 1), minimumWidths=(0, 400),
-                                               showSelectName=True,
-                                               sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
-                                               )
-
+                parent=self.mainWidget,
+                mainWindow=self.mainWindow,
+                labelText='',  # effectively removes the label
+                default=None,
+                grid=(row, _col2 + 1), gridSpan=(1, 1), minimumWidths=(0, 400),
+                showSelectName=True,
+                sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
+                )
 
         row += 1
         self.checkLabel = Label(self.mainWidget, text="Import violated Restraints", grid=(row, 0), hAlign='right')
-        self.checkBox = CheckBox.CheckBox(self.mainWidget,grid=(row,1), checked=True,
+        self.checkBox = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                           callback=self._updateCallback)
 
         # row += 1
         Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
-        self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violatedRestraints', grid=(row,_col2+1),
+        self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violatedRestraints', grid=(row, _col2 + 1),
                                           textAlignment='left')
         self.violName.setMinimumWidth(100)
-
 
         row += 1
         self.checkLabel1 = Label(self.mainWidget, text="Import Ramachandran", grid=(row, 0), hAlign='right')
@@ -286,10 +283,9 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         # row += 1
         Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
-        self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row,_col2+1),
+        self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row, _col2 + 1),
                                           textAlignment='left')
         self.ramaName.setMinimumWidth(100)
-
 
         # row += 1
         # self.importButton = Button(self.mainWidget, grid=(row, _col2), gridSpan=(1,2),
@@ -356,7 +352,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                         structureData.newViolationTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
 
                         _data2 = getSimpleRamachandranTable(xroot)
-                        structureData.newViolationTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
+                        structureData.newViolationTable(name=self.ramaName.text() + '_short', data=_data2, comment='Simplified Ramachandran Data')
 
                         # tempGrp = TableFrame(tempRama.groupby(by = ['chain','resnum','said','ent', 'seq','resname'])['rama'].value_counts())
                         # self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
@@ -366,10 +362,30 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
             self.accept()
 
-if __name__ == '__main__':
+    def _cleanupDialog(self):
+        if self.structureDataWidget:
+            self.structureDataWidget.unRegister()
+        if self.structureDataWidget:
+            self.structureDataWidget.unRegister()
+
+    def accept(self) -> None:
+        self._cleanupDialog()
+        return super().accept()
+
+    def reject(self) -> None:
+        self._cleanupDialog()
+        return super().reject()
+
+
+def main():
     from ccpn.ui.gui.widgets.Application import TestApplication
+
     # app = TestApplication()
     popup = ImportPDBdataPopup(mainWindow=mainWindow)
     popup.show()
     popup.raise_()
     # app.start()
+
+
+if __name__ == '__main__':
+    main()

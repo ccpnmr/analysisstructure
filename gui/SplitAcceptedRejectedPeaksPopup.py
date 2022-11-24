@@ -1,4 +1,3 @@
-
 """
 Alpha version of a popup for setting up a structure calculation using Xplor-NIH calculations.
 """
@@ -11,14 +10,14 @@ __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliz
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$Author: Eliza $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-11-24 19:03:30 +0000 (Thu, November 24, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -37,7 +36,6 @@ from ccpn.ui.gui.widgets.ListWidget import ListWidgetPair
 from ccpn.ui.gui.widgets.Label import Label
 from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.ui.gui.widgets import Entry
-
 
 from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking, \
     catchExceptions
@@ -62,10 +60,9 @@ def rejectPeaks(peakList, peaksWithoutRestraints):
 
     with undoBlockWithoutSideBar():
         with notificationEchoBlocking():
-
-            newPl = peakList.spectrum.newPeakList(comment = 'Rejected Peaks',
-                                                  textColour = red,
-                                                  symbolColour = red)
+            newPl = peakList.spectrum.newPeakList(comment='Rejected Peaks',
+                                                  textColour=red,
+                                                  symbolColour=red)
 
             # with progressManager(minStep=0, maxStep=len(peaksWithoutRestraints)) as pg:
             for pk in peaksWithoutRestraints:
@@ -83,7 +80,8 @@ class SplitAcceptedRejectedPeaksPopup(CcpnDialogMainWidget):
     FIXEDHEIGHT = False
 
     title = 'Split PeakList to Accepted and Rejected Peaks (Alpha)'
-    def __init__(self, parent=None, mainWindow=None, title=title,  **kwds):
+
+    def __init__(self, parent=None, mainWindow=None, title=title, **kwds):
         super().__init__(parent, setLayout=True, windowTitle=title,
                          size=(500, 10), minimumSize=None, **kwds)
 
@@ -106,7 +104,7 @@ class SplitAcceptedRejectedPeaksPopup(CcpnDialogMainWidget):
 
         # enable the buttons
         self.tipText = ''
-        self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Split PeakList', enabled=True)
+        self.setOkButton(callback=self._okCallback, tipText=self.tipText, text='Split PeakList', enabled=True)
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
         self.__postInit__()
@@ -116,12 +114,12 @@ class SplitAcceptedRejectedPeaksPopup(CcpnDialogMainWidget):
 
         row = 0
         self.pkWidget = PeakListPulldown(parent=self.mainWidget,
-                                                  mainWindow=self.mainWindow,
-                                                  grid=(row, 0), gridSpan=(1,2),
-                                                  showSelectName=True,
-                                                  minimumWidths=(0, 100),
-                                                  sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
-                                                  callback=self._updateValues)
+                                         mainWindow=self.mainWindow,
+                                         grid=(row, 0), gridSpan=(1, 2),
+                                         showSelectName=True,
+                                         minimumWidths=(0, 100),
+                                         sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
+                                         callback=self._updateValues)
 
         row += 1
         Label(self.mainWidget, text="Number of peaks", grid=(row, 0), hAlign='right')
@@ -173,11 +171,30 @@ class SplitAcceptedRejectedPeaksPopup(CcpnDialogMainWidget):
 
         self.accept()
 
-if __name__ == '__main__':
+    def _cleanupDialog(self):
+        """Clean up notifiers for closing
+        """
+        if self.pkWidget:
+            self.pkWidget.unRegister()
+
+    def accept(self) -> None:
+        self._cleanupDialog()
+        return super().accept()
+
+    def reject(self) -> None:
+        self._cleanupDialog()
+        return super().reject()
+
+
+def main():
     from ccpn.ui.gui.widgets.Application import TestApplication
+
     # app = TestApplication()
     popup = SetupSplitPeakListPopup(mainWindow=mainWindow)
     popup.show()
     popup.raise_()
     # app.start()
 
+
+if __name__ == '__main__':
+    main()
