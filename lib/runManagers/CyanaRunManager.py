@@ -10,12 +10,12 @@ __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliz
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-11 15:07:06 +0000 (Fri, March 11, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-11-30 10:44:10 +0000 (Wed, November 30, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -45,11 +45,11 @@ from ccpn.util.Logging import getLogger
 from ccpn.util.Path import aPath, Path
 
 from ccpn.AnalysisStructure.lib.runManagers.RunManagerABC import RunManagerABC
-from ccpn.framework.Preferences import getPreferences, \
-    XPLOR_NIH_PATH, TALOS_PATH, CYANA_PATH, ARIA_PATH
+from ccpn.framework.Preferences import CYANA_PATH
 
 from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking
 
+import CyanaSpectraMapper
 
 class CyanaRunManager(RunManagerABC):
     """
@@ -71,6 +71,8 @@ class CyanaRunManager(RunManagerABC):
     #                    saveToJson=False
     #  )
 
+
+
     def __init__(self, project, **kwds):
         """
         :param project: the project instance
@@ -78,6 +80,9 @@ class CyanaRunManager(RunManagerABC):
         super().__init__(project=project, **kwds)
 
         #TODO: check for minimal cyana version
+
+
+
 
         # if self._cyanaPath.exists():
         #     pass
@@ -107,8 +112,27 @@ class CyanaRunManager(RunManagerABC):
         # Create a new directory with a time stamp
         _runPath = self.fetchDirectory()
 
-        # step 1; create the Nef input file
-        _nefInputPath = self.writeNefInputFile()
+        # step 1; create the Nef input files for each peaklist
+
+        pklspectra = []
+        for peakList in peakLists:
+            # MessageDialog.showWarning('', peakList)
+            print("pkl: ", peakList)
+            pklspectra.append(project.getByPid(peakList).spectrum)
+
+        for sp, pkl in zip(pklspectra, peakLists):
+            cy = CyanaSpectraMapper(spectra=sp)
+            cy.mapAxis()
+
+            # self.nefInputPath.stem
+
+            pathOut = cy.ccpnSpectra.name + '_' + str(pkl).replace(':', '_') + '_ccpn')
+            pidList = [pkl]
+
+            _nefInputPath = self.writeNefInputFile(_nefPath= pathOut, _pidList=pidList)
+
+
+
 
         return _runPath
 

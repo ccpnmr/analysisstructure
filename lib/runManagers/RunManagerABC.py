@@ -19,8 +19,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-11 15:07:06 +0000 (Fri, March 11, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-11-30 10:44:10 +0000 (Wed, November 30, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -264,27 +264,31 @@ class RunManagerABC(CcpNmrJson):
         """
         raise NotImplemented('requires subclassing')
 
-    def writeNefInputFile(self) -> Path:
+    def writeNefInputFile(self, _nefPath = None, _pidList = None) -> Path:
         """Generate the input in Nef format
         :return The absolute path to the Nef input file as a Path instance
         """
 
-        _pidList = []
+        if _pidList is None:
+            _pidList = []
 
-        if self.chemicalShiftList is None:
-            raise RuntimeError('Undefined chemcialShiftList')
-        _pidList.append(self.chemicalShiftList.pid)
+            if self.chemicalShiftList is None:
+                raise RuntimeError('Undefined chemcialShiftList')
+            _pidList.append(self.chemicalShiftList.pid)
 
-        if self.chain is None:
-            raise RuntimeError('Undefined chain')
-        _pidList.append(self.chain.pid)
+            if self.chain is None:
+                raise RuntimeError('Undefined chain')
+            _pidList.append(self.chain.pid)
 
-        if len(self.peakLists) == 0:
-            raise RuntimeError('Undefined peakList(s); need at least one')
-        for pl in self.peakLists:
-            _pidList.append(pl.pid)
+            if len(self.peakLists) == 0:
+                raise RuntimeError('Undefined peakList(s); need at least one')
+            for pl in self.peakLists:
+                _pidList.append(pl.pid)
 
-        _nefPath = self.runPath / self.nefInputPath
+        if _nefPath == None:
+            _nefPath = self.runPath / self.nefInputPath
+        else:
+            _nefPath = self.runPath / _nefPath
 
         self.project.exportNef(path=_nefPath,
                                overwriteExisting=True, skipPrefixes=['ccpn'],

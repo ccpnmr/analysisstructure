@@ -19,7 +19,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-04-29 13:28:41 +0100 (Fri, April 29, 2022) $"
+__dateModified__ = "$dateModified: 2022-11-30 10:44:10 +0000 (Wed, November 30, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -64,7 +64,8 @@ class XplorNihRunManager(RunManagerABC):
     _ENSEMBLE_FILE = 'ensemble.pdb'
     _HIGHEST_ENERGY = 'highestEnergy'
     _LOWEST_ENERGY = 'lowestEnergy'
-    _VIOLATIONS_NEF_FILE = 'violations.nef'
+    _VIOLATIONS_NEF_FILE = 'violations_fold.nef'
+    _VIOLATIONS_NEF_FILE_REFINE = 'violations_refine.nef'
 
     # xplor_nih-specific
 
@@ -91,11 +92,33 @@ class XplorNihRunManager(RunManagerABC):
     _talosnPath = RunManagerABC._executable2     # just a better name
 
 
+    peakLists = V3ObjectList(default_value=[]).tag(
+                                    info='The list of peakList objects used in the structure calculation run'
+    )
+    chain = V3ObjectList(default_value=[]).tag(
+                                    info='The list of chain object used in the structure calculation run'
+    )
+
+    chemicalShiftList = V3ObjectList(default_value=[]).tag(
+                                    info='The list of chemicalShiftList object used in the structure calculation run'
+    )
+
     def __init__(self, project, **kwds):
         """
         :param project: the project instance
         """
         super().__init__(project=project, **kwds)
+
+        self.doRefine = False
+        self.refinePath = ""
+        self.refineAll = False
+        self.refineStructures = 100
+        self.returnFraction = 0.2
+        self.refinementSteps = 50
+        self.appendRefine = False
+        self.processFold = False
+        self.processRefine = False
+
 
         #TODO: check for minimal xplor version
         if self._xplorPath is not None and self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
@@ -162,6 +185,11 @@ class XplorNihRunManager(RunManagerABC):
         """:return the absolute path to the 'fold' directory as a Path instance"""
         return self.runPath / 'fold'
 
+    @property
+    def _refineDirectory(self) -> Path:
+        """:return the absolute path to the 'refine' directory as a Path instance"""
+        return self.runPath / 'refine'
+
     def restoreState(self, runPath=None):
         """Restore the settings from json-file in directory runPath
         (defaults to the directory defined by current settings).
@@ -207,6 +235,11 @@ class XplorNihRunManager(RunManagerABC):
         _talosScript = self._writeTalosScript()
         logger.debug('Created script "%s"' % _talosScript)
 
+        # step 3: write xplor_nih scipt
+        if self.doRefine:
+            _refineScript = self._writeRefineScript()
+            logger.debug('Created script "%s"' % _refineScript)
+
         logger.info('Setup calculation directory %s; please execute in script in terminal' % self.runPath)
         self.setupDone = True
 
@@ -251,6 +284,11 @@ class XplorNihRunManager(RunManagerABC):
             newPath = fold_ / path.name
             path.rename(newPath)
 
+        refine_ = self.runPath.fetchDir('refine')
+        for path in self.runPath.glob('refine_*'):
+            newPath = refine_ / path.name
+            path.rename(newPath)
+
         xplor_log_ = self.runPath.fetchDir('xplor_log')
         for path in self.runPath.glob('xplor.log'):
             newPath = xplor_log_ / path.name
@@ -282,12 +320,12 @@ class XplorNihRunManager(RunManagerABC):
 
         self.cleanupDone = True
 
-    def _processStatsFile(self) -> list:
+    def _processStatsFile(self, statsFile = None) -> list:
         """process the 'fold_##.sa.stats' file
         :return a list of filenames for the lowest energy structures
         """
         # process the 'fold_##.sa.stats' file
-        statsFile = self._foldDirectory / 'fold_##.sa.stats'
+        # statsFile = self._foldDirectory / 'fold_##.sa.stats'
         filenames = []
         foundStart = False
 
@@ -304,13 +342,13 @@ class XplorNihRunManager(RunManagerABC):
                     filenames.append(lineToRecord[0])
         return filenames
 
-    def _makeEnsembleFromPdbFiles(self, pdbFiles:list) -> Path:
+    def _makeEnsembleFromPdbFiles(self, pdbFiles:list, dir = None) -> Path:
         """Use the xplor_nih script to assemble the pdbFiles into an ensemble
         :param pdbFiles: a list of pdbFiles
         :return the ensemble as a Path instance
         """
         cwd = os.getcwd()
-        os.chdir(self._foldDirectory)
+        os.chdir(dir)
         # print(os.getcwd())
 
         pdbFilesNames = ' '.join([str(elem) for elem in pdbFiles])
@@ -328,36 +366,105 @@ class XplorNihRunManager(RunManagerABC):
         if not self.cleanupDone:
             raise RuntimeError('Trying to make ensemble before cleanup')
 
-        # obtain a list of filenames of the (20) lowest energy structures
-        filenames = self._processStatsFile()
+        if self.processFold:
+            # obtain a list of filenames of the (20) lowest energy structures
+            dir = self._foldDirectory
+            filenames = self._processStatsFile(statsFile = dir / 'fold_##.sa.stats')
 
-        # create the ensemble file
-        ensemblePath = self._makeEnsembleFromPdbFiles(filenames)
-        getLogger().debug(f'Created {ensemblePath}')
 
-        # copy the lowest energy structure
-        lowest = self._foldDirectory / filenames[0] + '.cif'
-        lowest2 = self._foldDirectory / 'lowestEnergyStructure.cif'
-        lowest.copyfile(lowest2)
+            # create the ensemble file
+            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir = dir)
+            getLogger().debug(f'Created {ensemblePath}')
 
-        # check / make subdirectories on foldDirectory to sort the ensemble members
-        highEnergyDir = self._foldDirectory.fetchDir(self._HIGHEST_ENERGY)
-        lowEnergyDir = self._foldDirectory.fetchDir(self._LOWEST_ENERGY)
+            # copy the lowest energy structure
+            lowest = dir / filenames[0] + '.cif'
+            lowest2 = dir / 'lowestEnergyStructure.cif'
+            lowest.copyfile(lowest2)
 
-        for path in self._foldDirectory.glob('fold_*.sa'):
-            if path.name in filenames:
-                # This is a low-energy structure
-                _dir = lowEnergyDir
-            else:
-                _dir = highEnergyDir
+            # check / make subdirectories on foldDirectory to sort the ensemble members
+            highEnergyDir = dir.fetchDir(self._HIGHEST_ENERGY)
+            lowEnergyDir = dir.fetchDir(self._LOWEST_ENERGY)
 
-            # move the files
-            for _suffix in ('', '.cif', '.viols'):
-                _p = path + _suffix
-                newPath = _dir / _p.name
-                _p.rename(newPath)
+            for path in dir.glob('fold_*.sa'):
+                if path.name in filenames:
+                    # This is a low-energy structure
+                    _dir = lowEnergyDir
+                else:
+                    _dir = highEnergyDir
 
-        self.ensembleDone = True
+                # move the files
+                for _suffix in ('', '.cif', '.viols'):
+                    _p = path + _suffix
+                    newPath = _dir / _p.name
+                    _p.rename(newPath)
+
+            self.ensembleDone = True
+
+        if self.processRefine:
+            # obtain a list of filenames of the (20) lowest energy structures
+            dir = self._refineDirectory
+            filenames = self._processStatsFile(statsFile=dir / 'refine_##.sa.stats')
+
+            # create the ensemble file
+            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir = dir)
+            getLogger().debug(f'Created {ensemblePath}')
+
+            # copy the lowest energy structure
+            lowest = dir / filenames[0] + '.cif'
+            lowest2 = dir / 'lowestEnergyStructure.cif'
+            lowest.copyfile(lowest2)
+
+            # check / make subdirectories on foldDirectory to sort the ensemble members
+            highEnergyDir = dir.fetchDir(self._HIGHEST_ENERGY)
+            lowEnergyDir = dir.fetchDir(self._LOWEST_ENERGY)
+
+            for path in dir.glob('refine_*.sa'):
+                if path.name in filenames:
+                    # This is a low-energy structure
+                    _dir = lowEnergyDir
+                else:
+                    _dir = highEnergyDir
+
+                # move the files
+                for _suffix in ('', '.cif', '.viols'):
+                    _p = path + _suffix
+                    newPath = _dir / _p.name
+                    _p.rename(newPath)
+
+            self.ensembleDone = True
+
+        if self.processRefine:
+            # obtain a list of filenames of the (20) lowest energy structures
+            dir = self._refineDirectory
+            filenames = self._processStatsFile(statsFile=dir / 'refine_##.sa.stats')
+
+            # create the ensemble file
+            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir = dir)
+            getLogger().debug(f'Created {ensemblePath}')
+
+            # copy the lowest energy structure
+            lowest = dir / filenames[0] + '.cif'
+            lowest2 = dir / 'lowestEnergyStructure.cif'
+            lowest.copyfile(lowest2)
+
+            # check / make subdirectories on foldDirectory to sort the ensemble members
+            highEnergyDir = dir.fetchDir(self._HIGHEST_ENERGY)
+            lowEnergyDir = dir.fetchDir(self._LOWEST_ENERGY)
+
+            for path in dir.glob('refine_*.sa'):
+                if path.name in filenames:
+                    # This is a low-energy structure
+                    _dir = lowEnergyDir
+                else:
+                    _dir = highEnergyDir
+
+                # move the files
+                for _suffix in ('', '.cif', '.viols'):
+                    _p = path + _suffix
+                    newPath = _dir / _p.name
+                    _p.rename(newPath)
+
+            self.ensembleDone = True
 
     def _runViolationAnalysis(self):
         """Run Garys violation analysis routines
@@ -365,7 +472,19 @@ class XplorNihRunManager(RunManagerABC):
         from ccpn.AnalysisStructure.lib.runManagers.analyseXplorViolations import analyseXplorViolations
 
         analyseXplorViolations(path = self._foldDirectory / self._LOWEST_ENERGY,
-                               nefPath= self.runPath / self._VIOLATIONS_NEF_FILE)
+                               nefPath= self.runPath / self._VIOLATIONS_NEF_FILE,
+                               statsGlob = 'fold_*.sa.viols', matcher = 'fold_([0-9]+).sa.viols')
+        self.violationDone = True
+
+    def _runViolationAnalysisRefine(self):
+        """Run Garys violation analysis routines
+        """
+        from ccpn.AnalysisStructure.lib.runManagers.analyseXplorViolations import analyseXplorViolations
+
+        analyseXplorViolations(path = self._refineDirectory / self._LOWEST_ENERGY,
+                               nefPath= self.runPath / self._VIOLATIONS_NEF_FILE_REFINE,
+                               statsGlob = 'refine_*.sa.viols', matcher = 'refine_([0-9]+).sa.viols'
+                               )
         self.violationDone = True
 
     def _writeXplorScript(self, scriptPath=None) -> Path:
@@ -398,6 +517,19 @@ class XplorNihRunManager(RunManagerABC):
 
         return _scriptPath
 
+    def _writeRefineScript(self) -> Path:
+        """Generate (from template) and write a refine-script
+        :return The absolute path to script as a Path instance
+        """
+        _scriptPath = self.runPath / 'refine.py'
+        with _scriptPath.open(mode='w') as fp:
+            fp.write(self._getRefineScript())
+
+        _scriptPath.chmod(0o755)
+
+        return _scriptPath
+
+
     def _getXplorScript(self):
         """:return The xplor_nih script
         """
@@ -407,7 +539,8 @@ class XplorNihRunManager(RunManagerABC):
         else:
             _parallel = ''
         # print(self.parallel, self.parallelNumber, _parallel)
-        return f"""#!/bin/sh
+
+        script = f"""#!/bin/sh
 
 # An example of performing a PASD calculation from  NEF-formatted input
 #
@@ -516,7 +649,18 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # When run, the script validateFold.sh validates that the number of long-range
 # assignments determined by PASD is sufficient, and that the precision of
 # the structures calculated by fold.py is an acceptable (small) value.
+
 """
+        if self.appendRefine:
+
+            script = script + """# Optional refine
+
+lowestEnergy="$(grep -o 'fold_\w*.sa' fold_\#\#.sa.stats   | head -1)"
+xplor refine.py -nef out.nef -cif $lowestEnergy 
+ 
+ """
+
+        return  script
 
     def _getTalosScript(self):
         """Get the talos script
@@ -547,5 +691,60 @@ $TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
 
 ./talosToNEF.py $nefFilename pred.tab predAll.tab         
 """
+
+    def _getRefineScript(self):
+        """Get the refine script
+        """
+        file = open(self.refinePath, 'r')
+        f = file.read()
+        file.close()
+
+        if self.refineAll == False:
+            f = f.replace('{{structureNums}}', '[]')
+            f = f.replace('{{numStructures}}', str(self.refineStructures))
+            f = f.replace('{{fraction}}', str(self.returnFraction))
+            f = f.replace('{{averageRefineSteps}}', str(self.refinementSteps))
+        if self.refineAll == True:
+            f = f.replace('{{structureNums}}', '[]')
+            f = f.replace('{{numStructures}}', '-1')
+            f = f.replace('{{fraction}}', '1')
+            f = f.replace('{{averageRefineSteps}}',  str(self.refinementSteps))
+
+
+        return f
+
+    def writeNefInputFile(self, _nefPath = None, _pidList = None) -> Path:
+        """Generate the input in Nef format
+        :return The absolute path to the Nef input file as a Path instance
+        """
+
+        if _pidList is None:
+            _pidList = []
+
+            if len(self.chemicalShiftList) == 0:
+                raise RuntimeError('Undefined chemicalShiftList')
+            for csl in self.chemicalShiftList:
+                _pidList.append(csl.pid)
+
+            if len(self.chain) == 0 :
+                raise RuntimeError('Undefined chain(s); need at least one')
+            for chn in self.chain:
+                _pidList.append(chn.pid)
+
+            if len(self.peakLists) == 0:
+                raise RuntimeError('Undefined peakList(s); need at least one')
+            for pl in self.peakLists:
+                _pidList.append(pl.pid)
+
+        if _nefPath == None:
+            _nefPath = self.runPath / self.nefInputPath
+        else:
+            _nefPath = self.runPath / _nefPath
+
+        self.project.exportNef(path=_nefPath,
+                               overwriteExisting=True, skipPrefixes=['ccpn'],
+                               expandSelection=False, includeOrphans=True,
+                               pidList=_pidList)
+        return _nefPath
 
 XplorNihRunManager.register()

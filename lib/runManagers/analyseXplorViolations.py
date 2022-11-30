@@ -17,7 +17,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-03-08 18:01:34 +0000 (Tue, March 08, 2022) $"
+__dateModified__ = "$dateModified: 2022-11-30 10:44:10 +0000 (Wed, November 30, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -38,13 +38,13 @@ from ccpn.util.Logging import getLogger
 from ccpn.util.Time import timeStamp
 
 
-def analyseXplorViolations(path, nefPath):
+def analyseXplorViolations(path, nefPath, statsGlob = 'fold_*.sa.viols', matcher = 'fold_([0-9]+).sa.viols'):
     """Run Garys violation analysis routines on the files (extension 'sa.viols')
     in path, as obtained from an xplor_nih calculation
     """
 
-    paths = path.globList('fold_*.sa.viols')
-    resultDict = parseViolations(paths)
+    paths = path.globList(statsGlob)
+    resultDict = parseViolations(paths, matcher)
     generateNefFile(resultDict=resultDict, nefPath=nefPath)
 
 
@@ -288,6 +288,26 @@ def data_as_nef(overall_result):
     entry = Entry.from_scratch('default')
     UNUSED = '.'
 
+
+    dateTimeStr = timeStamp()
+    metaDataBlock = f"""
+
+    save_nef_nmr_meta_data
+        _nef_nmr_meta_data.sf_category     nef_nmr_meta_data
+        _nef_nmr_meta_data.sf_framecode    nef_nmr_meta_data
+        _nef_nmr_meta_data.format_name     nmr_exchange_format
+        _nef_nmr_meta_data.format_version  1.1
+        _nef_nmr_meta_data.program_name    CCPNprocessXplorNIHCalculation
+        _nef_nmr_meta_data.program_version 3.2
+        _nef_nmr_meta_data.creation_date   {dateTimeStr}
+        _nef_nmr_meta_data.uuid            CCPNprocessXplorNIHCalculation_{dateTimeStr}
+    save_
+    """
+
+    frame = Saveframe.from_string(metaDataBlock)
+    entry.add_saveframe(frame)
+
+
     for table_name, table_data in overall_result.items():
         table_name = table_name.replace('noe-', '', 1)
         category = "ccpn_distance_restraint_violation_list"
@@ -346,11 +366,11 @@ def data_as_nef(overall_result):
 
     return str(entry)
 
-def parseViolations( fileList ) -> dict:
+def parseViolations( fileList , matcher = 'fold_([0-9]+).sa.viols') -> dict:
     """Parse the file in fileList and return a dict with the results
     """
     overall_result = {}
-    filename_matcher = re.compile('fold_([0-9]+).sa.viols')
+    filename_matcher = re.compile(matcher)
 
     for path in fileList:
         # path = pathlib.Path(Path.joinpath(self.runPath, 'fold' , 'lowestEnergy' , name))
