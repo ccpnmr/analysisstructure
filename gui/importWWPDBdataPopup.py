@@ -1,32 +1,33 @@
 """
 Alpha version of a popup for importing selected data from PDB XML reports.
 """
-#=========================================================================================
+# =========================================================================================
 # Licence, Reference and Credits
-#=========================================================================================
+# =========================================================================================
 __copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
-#=========================================================================================
+                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+# =========================================================================================
 # Last code modification
-#=========================================================================================
+# =========================================================================================
 __modifiedBy__ = "$Author: Luca Mureddu $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-11-24 19:03:30 +0000 (Thu, November 24, 2022) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2022-07-15 17:20:11 +0100 (Fri, July 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
-#=========================================================================================
+# =========================================================================================
 # Created
-#=========================================================================================
+# =========================================================================================
 __author__ = "$Author: CCPN $"
 __date__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
-#=========================================================================================
+
+# =========================================================================================
 # Start of code
-#=========================================================================================
+# =========================================================================================
 
 import pandas as pd
 import xml.etree.ElementTree as et
@@ -53,7 +54,10 @@ from ccpn.framework.Application import getApplication
 from ccpn.framework.Version import applicationVersion
 
 from ccpn.util.Path import aPath
+# from sandbox.Geerten.NTdb.NTdbLib import getNefName
+from ccpn.framework.lib.NTdb.NTdbDefs import getNTdbDefs
 
+_ntDefs = getNTdbDefs()
 
 if applicationVersion == '3.1.0':
     ccpnVersion310 = True
@@ -76,117 +80,286 @@ else:
 #     pathToens2pdb = os.path.join(xplorRootDirectory, 'bin','ens2pdb')
 
 
-def removeSpaces(txt):
-    return ','.join(txt.split())
+    def _getNefName(self, aDef=None):
+        """Construct the nefName from aDef.name; account for the different possibilities
+        """
+        if aDef is None:
+            return ''
+
+        # all methyls
+        if aDef.isMethyl and aDef.isProton:
+            _nefName = aDef.name[:-1] + '%'
+
+        # Asn, Gln amine groups
+        elif aDef.parent.name in ('ASN', 'GLN') and aDef.name in 'HD21 HD22 HE21 HE22'.split():
+            _nefName = aDef.name[:-1] + aDef.name[-1:].replace('1', 'x').replace('2', 'y')
+
+        # Ade, Gua amine groups
+        elif aDef.parent.name in ('A', 'DA', 'G', 'DG') and aDef.name in 'H61 H62 H21 H22'.split():
+            _nefName = aDef.name[:-1] + aDef.name[-1:].replace('1', 'x').replace('2', 'y')
+
+        # amino acids methylenes
+        elif aDef.parent.isAminoAcid and aDef.isMethylene and aDef.isProton:
+            _nefName = aDef.name[:-1] + aDef.name[-1:].replace('2', 'x').replace('3', 'y')
+
+        # nucleic acids methylenes
+        elif aDef.parent.isNucleicAcid and aDef.isMethylene and aDef.isProton:
+            _nefName = aDef.name.replace("''", 'x').replace("'", 'y')
+
+        # Phe, Tyr aromatic sidechains
+        elif aDef.parent.name in ('PHE', 'TYR') and aDef.name in 'HD1 CD1 HD2 CD2  HE1 CE1 HE2 CE2'.split():
+            _nefName = aDef.name.replace('1', 'x').replace('2', 'y')
+
+        else:
+            _nefName = aDef.name
+
+        return _nefName
 
 
-def getViolationTable(xroot) -> pd.DataFrame:
-    """Parse the xml xroot into panda's dataFrame
-    :return panda's DataFrame
-    """
-    rows = []
-    for LineInTheRoot in xroot.iter('violated_distance_restraint'):
-        rows.append(LineInTheRoot.attrib)
+    def getAtomName(self, residueType, atomName):
+        # (try to) get the NTdb definition for this residue, atom
+        ntDef = _ntDefs.getDef((residueType, atomName))
 
-    pdbViolatedRestrTable = pd.DataFrame(rows)
-
-    # I do not need those columns at the moment:
-    columnsToDropOff = ['altcode_1', 'altcode_2', 'chain_1', 'chain_2', 'ent_1', 'ent_2', 'said_1', 'said_2',
-                        'icode_1', 'icode_2', ]
-    pdbViolatedRestrTable = pdbViolatedRestrTable.drop(columns=columnsToDropOff, axis=1)
-
-    pdbViolatedRestrTable['violation'] = pd.to_numeric(pdbViolatedRestrTable['violation'], errors='coerce')
-
-    return pdbViolatedRestrTable
+class PDBreportReader():
+    def __init__(self, reportXML):
+        self.report = reportXML
+        self.xtree = et.parse(self.report)
+        self.xroot = self.xtree.getroot()
 
 
-def getSimpleViolationTable(xroot):
-    rows = []
-    for LineInTheRoot in xroot.iter('violated_distance_restraint'):
-        rows.append(LineInTheRoot.attrib)
+    def removeSpaces(self, txt):
+        return ','.join(txt.split())
 
-    pdbViolatedRestrTable = pd.DataFrame(rows)
+    def _getNefName(self, aDef=None):
+        """Construct the nefName from aDef.name; account for the different possibilities
+        """
+        if aDef is None:
+            return ''
 
-    violatedSimplified_dict = {'restraintList': [], 'restraint_id': [], 'resname_1': [], 'resnum_1': [], 'atom_1': [], 'resname_2': [], 'resnum_2': [], 'atom_2': [], 'model': [], 'violation': []}
-    violatedSimplified_dict = {'restraintList': [], 'restraint_id': [], 'model': [], 'violation': []}
+        # all methyls
+        if aDef.isMethyl and aDef.isProton:
+            _nefName = aDef.name[:-1] + '%'
 
-    count = 0
-    for eachRestraintList in pdbViolatedRestrTable['rlist_id'].unique():
-        for eachRestraint in pdbViolatedRestrTable.loc[(pdbViolatedRestrTable['rlist_id'] == eachRestraintList)]['rest_id']:  # .unique():
-            count = count + 1
-            # print(eachRestraintList, eachRestraint)
+        # Asn, Gln amine groups
+        elif aDef.parent.name in ('ASN', 'GLN') and aDef.name in 'HD21 HD22 HE21 HE22'.split():
+            _nefName = aDef.name[:-1] + aDef.name[-1:].replace('1', 'x').replace('2', 'y')
 
-            for model in pdbViolatedRestrTable.loc[(pdbViolatedRestrTable['rest_id'] == eachRestraint) & (pdbViolatedRestrTable['rlist_id'] == eachRestraintList), 'model'].unique():
-                violatedSimplified_dict["restraintList"].append(eachRestraintList)
-                violatedSimplified_dict["restraint_id"].append(eachRestraint)
-                violatedSimplified_dict["model"].append(model)
+        # Ade, Gua amine groups
+        elif aDef.parent.name in ('A', 'DA', 'G', 'DG') and aDef.name in 'H61 H62 H21 H22'.split():
+            _nefName = aDef.name[:-1] + aDef.name[-1:].replace('1', 'x').replace('2', 'y')
 
-                violatedSimplified_dict["violation"].append(pdbViolatedRestrTable.loc[(pdbViolatedRestrTable['rest_id'] == eachRestraint) & (pdbViolatedRestrTable['rlist_id'] == eachRestraintList) & (pdbViolatedRestrTable['model'] == model), 'violation'].iloc[0])
-                # violatedSimplified_dict["violation"].append(pdbViolatedRestrTable.loc[(pdbViolatedRestrTable['rest_id'] == eachRestraint) & (pdbViolatedRestrTable['rlist_id'] == eachRestraintList)] ['violation'].unique())#.iloc[0])
-            if count > 100:
-                break
+        # amino acids methylenes
+        elif aDef.parent.isAminoAcid and aDef.isMethylene and aDef.isProton:
+            _nefName = aDef.name[:-1] + aDef.name[-1:].replace('2', 'x').replace('3', 'y')
 
-    violatedSimplified_DataFrame = pd.DataFrame.from_dict(violatedSimplified_dict)
+        # nucleic acids methylenes
+        elif aDef.parent.isNucleicAcid and aDef.isMethylene and aDef.isProton:
+            _nefName = aDef.name.replace("''", 'x').replace("'", 'y')
 
-    violatedSimplified_DataFrame['violation'] = pd.to_numeric(violatedSimplified_DataFrame['violation'], errors='coerce')
+        # Phe, Tyr aromatic sidechains
+        elif aDef.parent.name in ('PHE', 'TYR') and aDef.name in 'HD1 CD1 HD2 CD2  HE1 CE1 HE2 CE2'.split():
+            _nefName = aDef.name.replace('1', 'x').replace('2', 'y')
 
-    return violatedSimplified_DataFrame
+        else:
+            _nefName = aDef.name
+
+        return _nefName
+
+        # Get Nef Names for the atoms
+
+    def getAtomName(self, residueType, atomName):
+        # (try to) get the NTdb definition for this residue, atom
+        ntDef = _ntDefs.getDef((residueType, atomName))
+
+        # convert atomName to NEF;
+        nefAtomName = self._getNefName(ntDef)
+        return nefAtomName
+
+        groupByPDBviolTable = viol_restr_table2.groupby(
+            ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'resnum_1', 'atom_1',
+             'resname_2', 'seq_2', 'resnum_2', 'atom_2', 'model', 'violation'], ).count().reset_index()
+
+    def getViolationTable(self) -> pd.DataFrame:
+        """Parse the xml xroot into panda's dataFrame
+        :return panda's DataFrame
+        """
+        rows = []
+        for LineInTheRoot in self.xroot.iter('violated_distance_restraint'):
+            rows.append(LineInTheRoot.attrib)
+
+        if len(rows) == 0:
+            # no violated restraints found
+            MessageDialog.showWarning('', 'No violated restraints found in file')
+            violatedSimplified_dict = {'restraintList': [], 'restraint_id': [], 'model': [], 'violation': []}
+            return pd.DataFrame.from_dict(violatedSimplified_dict), pd.DataFrame.from_dict(violatedSimplified_dict)
+
+        viol_restr_table1 = pd.DataFrame(rows)
+
+        # Drop unneeded columns
+        columnsToDrop = ['altcode_1', 'altcode_2', 'chain_1', 'chain_2', 'ent_1', 'ent_2', 'said_1', 'said_2',
+                            'icode_1', 'icode_2', ]
+        viol_restr_table1 = viol_restr_table1.drop(columns=columnsToDrop, axis=1)
+        print(viol_restr_table1.head())
+
+        viol_restr_table1['violation'] = pd.to_numeric(viol_restr_table1['violation'], errors='coerce')
+
+        # Get Nef Names for the atoms
+
+        viol_restr_table2 = viol_restr_table1.copy()
+        viol_restr_table1['nefName_1'] = viol_restr_table1.apply(lambda row: self.getAtomName(row['resname_1'],
+                                                                                              row['atom_1']), axis=1)
+        viol_restr_table1['nefName_2'] = viol_restr_table1.apply(lambda row: self.getAtomName(row['resname_2'],
+                                                                                              row['atom_2']), axis=1)
+
+        viol_restr_table2['atom_1'] = viol_restr_table2.apply(lambda row: self.getAtomName(row['resname_1'],
+                                                                                              row['atom_1']), axis=1)
+        viol_restr_table2['atom_2'] = viol_restr_table2.apply(lambda row: self.getAtomName(row['resname_2'],
+                                                                                              row['atom_2']), axis=1)
+
+        groupByPDBviolTable = viol_restr_table2.groupby(
+            ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'resnum_1', 'atom_1',
+             'resname_2', 'seq_2', 'resnum_2', 'atom_2', 'model', 'violation'], ).count().reset_index()
+
+        return viol_restr_table1, groupByPDBviolTable
+
+    def getSimpleViolationTable(self):
+        rows = []
+        for LineInTheRoot in self.xroot.iter('violated_distance_restraint'):
+            rows.append(LineInTheRoot.attrib)
+
+        simple_viol_dict = {'restraintList': [], 'restraint_id': [], 'model': [], 'violation': []}
+
+        if len(rows) == 0:
+            # no violated restraints found
+            MessageDialog.showWarning('', 'No violated restraints found in file')
+            return simple_viol_dict
+
+        pdbViolRestrTable = pd.DataFrame(rows)
+
+        count = 0
+        for rsl in pdbViolRestrTable['rlist_id'].unique():
+            for eachRestraint in pdbViolRestrTable.loc[(pdbViolRestrTable['rlist_id'] == rsl)]['rest_id']:
+                count = count + 1
+                # print(rsl, eachRestraint)
+
+                for model in pdbViolRestrTable.loc[(pdbViolRestrTable['rest_id'] == eachRestraint) & (
+                        pdbViolRestrTable['rlist_id'] == rsl), 'model'].unique():
+                    simple_viol_dict["restraintList"].append(rsl)
+                    simple_viol_dict["restraint_id"].append(eachRestraint)
+                    simple_viol_dict["model"].append(model)
+
+                    simple_viol_dict["violation"].append(pdbViolRestrTable.loc[
+                                                                    (pdbViolRestrTable['rest_id'] == eachRestraint) & (
+                                                                            pdbViolRestrTable[
+                                                                                'rlist_id'] == rsl) & (
+                                                                            pdbViolRestrTable[
+                                                                                'model'] == model), 'violation'].iloc[0])
+
+        simple_viol_df = pd.DataFrame.from_dict(simple_viol_dict)
+
+        simple_viol_df['violation'] = pd.to_numeric(simple_viol_df['violation'],
+                                                                  errors='coerce')
+
+        return simple_viol_df
+
+    def getRamachandranTable(self) -> pd.DataFrame:
+        """Parse the xroot xml tree for Ramachandran violation data
+        :return panda's DataFrame
+        """
+        rows = []
+        for LineInTheRoot in self.xroot.iter('ModelledSubgroup'):
+            rows.append(LineInTheRoot.attrib)
+
+        ramachandranTable = pd.DataFrame(rows)
+
+        # I do not need those columns at the moment:
+        #             columnsToDropOff = ['altcode', 'chain', 'ent', 'said','icode', ]
+        #             ramachandranTable = ramachandranTable.drop(columns=columnsToDropOff, axis=1)
+
+        ramachandranTable['resnum'] = pd.to_numeric(ramachandranTable['resnum'], downcast="integer",
+                                                    errors='coerce')
+        ramachandranTable['phi'] = pd.to_numeric(ramachandranTable['phi'], errors='coerce')
+        ramachandranTable['psi'] = pd.to_numeric(ramachandranTable['psi'], errors='coerce')
+
+        return ramachandranTable
 
 
-def getRamachandranTable(xroot) -> pd.DataFrame:
-    """Parse the xroot xml tree for Ramachandran violation data
-    :return panda's DataFrame
-    """
-    rows = []
-    for LineInTheRoot in xroot.iter('ModelledSubgroup'):
-        rows.append(LineInTheRoot.attrib)
+    def getSimpleRamachandranTable(self) -> pd.DataFrame:
+        """Parse the xroot xml tree for Ramachandran violation data; create simplified version
+        :return panda's DataFrame
+        """
+        rows = []
+        ramaSimplified_dict = {'resnum': [], 'resname': [], 'favored': [], 'allowed': [], 'outlier': []}
+        for LineInTheRoot in self.xroot.iter('ModelledSubgroup'):
+            rows.append(LineInTheRoot.attrib)
 
-    ramachandranTable = pd.DataFrame(rows)
+        ramachandranTable = self.getRamachandranTable()
 
-    # I do not need those columns at the moment:
-    #             columnsToDropOff = ['altcode', 'chain', 'ent', 'said','icode', ]
-    #             ramachandranTable = ramachandranTable.drop(columns=columnsToDropOff, axis=1)
+        for residue in ramachandranTable['resnum'].unique():
+            ramaSimplified_dict["resnum"].append(residue)
+            ramaSimplified_dict["resname"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue)]['resname'].iloc[0])
+            ramaSimplified_dict["favored"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rama'] == 'Favored')]['model'].count())
+            ramaSimplified_dict["allowed"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rama'] == 'Allowed')]['model'].count())
+            ramaSimplified_dict["outlier"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rama'] == 'OUTLIER')]['model'].count())
 
-    ramachandranTable['resnum'] = pd.to_numeric(ramachandranTable['resnum'], downcast="integer",
-                                                errors='coerce')
-    ramachandranTable['phi'] = pd.to_numeric(ramachandranTable['phi'], errors='coerce')
-    ramachandranTable['psi'] = pd.to_numeric(ramachandranTable['psi'], errors='coerce')
+        ramaSimplified_DataFrame = pd.DataFrame.from_dict(ramaSimplified_dict)
 
-    return ramachandranTable
+        return ramaSimplified_DataFrame
+
+    def getSimpleRotamericTable(self) -> pd.DataFrame:
+        """Parse the xroot xml tree for side chain violation data; create simplified version
+        :return panda's DataFrame
+        """
+        rows = []
+        ramaSimplified_dict = {'resnum': [], 'resname': [], 'favored': [], 'allowed': [], 'outlier': []}
+        for LineInTheRoot in self.xroot.iter('ModelledSubgroup'):
+            rows.append(LineInTheRoot.attrib)
+
+        ramachandranTable = self.getRamachandranTable()
+
+        for residue in ramachandranTable['resnum'].unique():
+            ramaSimplified_dict["resnum"].append(residue)
+            ramaSimplified_dict["resname"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue)]['resname'].iloc[0])
+            ramaSimplified_dict["favored"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rota'] == 'Favored')]['model'].count())
+            ramaSimplified_dict["allowed"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rota'] == 'Allowed')]['model'].count())
+            ramaSimplified_dict["outlier"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rota'] == 'OUTLIER')]['model'].count())
+
+        ramaSimplified_DataFrame = pd.DataFrame.from_dict(ramaSimplified_dict)
+
+        return ramaSimplified_DataFrame
 
 
-def getSimpleRamachandranTable(xroot) -> pd.DataFrame:
-    """Parse the xroot xml tree for Ramachandran violation data; create simplified version
-    :return panda's DataFrame
-    """
-    rows = []
-    ramaSimplified_dict = {'residue': [], 'favored': [], 'allowed': [], 'outlier': []}
-    for LineInTheRoot in xroot.iter('ModelledSubgroup'):
-        rows.append(LineInTheRoot.attrib)
+    def getSimpleRotamericTable(self) -> pd.DataFrame:
+        """Parse the xroot xml tree for side chain violation data; create simplified version
+        :return panda's DataFrame
+        """
+        rows = []
+        ramaSimplified_dict = {'resnum': [], 'resname': [], 'favored': [], 'allowed': [], 'outlier': []}
+        for LineInTheRoot in self.xroot.iter('ModelledSubgroup'):
+            rows.append(LineInTheRoot.attrib)
 
-    ramachandranTable = pd.DataFrame(rows)
+        ramachandranTable = self.getRamachandranTable()
 
-    # I do not need those columns at the moment:
-    #             columnsToDropOff = ['altcode', 'chain', 'ent', 'said','icode', ]
-    #             ramachandranTable = ramachandranTable.drop(columns=columnsToDropOff, axis=1)
+        for residue in ramachandranTable['resnum'].unique():
+            ramaSimplified_dict["resnum"].append(residue)
+            ramaSimplified_dict["resname"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue)]['resname'].iloc[0])
+            ramaSimplified_dict["favored"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rota'] == 'Favored')]['model'].count())
+            ramaSimplified_dict["allowed"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rota'] == 'Allowed')]['model'].count())
+            ramaSimplified_dict["outlier"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
+                    ramachandranTable['rota'] == 'OUTLIER')]['model'].count())
 
-    ramachandranTable['resnum'] = pd.to_numeric(ramachandranTable['resnum'], downcast="integer",
-                                                errors='coerce')
-    ramachandranTable['phi'] = pd.to_numeric(ramachandranTable['phi'], errors='coerce')
-    ramachandranTable['psi'] = pd.to_numeric(ramachandranTable['psi'], errors='coerce')
+        ramaSimplified_DataFrame = pd.DataFrame.from_dict(ramaSimplified_dict)
 
-    for residue in ramachandranTable['resnum'].unique():
-        ramaSimplified_dict["residue"].append(residue)
-        ramaSimplified_dict["favored"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
-                ramachandranTable['rama'] == 'Favored')]['model'].count())
-        ramaSimplified_dict["allowed"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
-                ramachandranTable['rama'] == 'Allowed')]['model'].count())
-        ramaSimplified_dict["outlier"].append(ramachandranTable.loc[(ramachandranTable['resnum'] == residue) & (
-                ramachandranTable['rama'] == 'OUTLIER')]['model'].count())
+        return ramaSimplified_DataFrame
 
-    ramaSimplified_DataFrame = pd.DataFrame.from_dict(ramaSimplified_dict)
-
-    return ramaSimplified_DataFrame
 
 
 class ImportWWPDBdataPopup(CcpnDialogMainWidget):
@@ -221,7 +394,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         # enable the buttons
         # self.tipText = ''
         # self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Import data', enabled=True)
-        self.setUserButton(text='Import data', tipText='Import data from xml-file into project', callback=self._importData)
+        self.setUserButton(text='Import data', tipText='Import data from xml-file into project',
+                           callback=self._importData)
 
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
@@ -256,14 +430,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         self.pathLabel = Label(self.mainWidget, text="StructureData", grid=(row, _col2), hAlign='right')
         self.structureDataWidget = StructureDataPulldown(
-                parent=self.mainWidget,
-                mainWindow=self.mainWindow,
-                labelText='',  # effectively removes the label
-                default=None,
-                grid=(row, _col2 + 1), gridSpan=(1, 1), minimumWidths=(0, 400),
-                showSelectName=True,
-                sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
-                )
+            parent=self.mainWidget,
+            mainWindow=self.mainWindow,
+            labelText='',  # effectively removes the label
+            default=None,
+            grid=(row, _col2 + 1), gridSpan=(1, 1), minimumWidths=(0, 400),
+            showSelectName=True,
+            sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
+        )
 
         row += 1
         self.checkLabel = Label(self.mainWidget, text="Import violated Restraints", grid=(row, 0), hAlign='right')
@@ -282,10 +456,22 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                                            callback=self._updateCallback)
 
         # row += 1
-        Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
+        Label(self.mainWidget, text="---> DataTable", grid=(row, _col2), hAlign='right')
         self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row, _col2 + 1),
                                           textAlignment='left')
         self.ramaName.setMinimumWidth(100)
+
+        row += 1
+        self.checkLabel2 = Label(self.mainWidget, text="Import Rotameric Data", grid=(row, 0), hAlign='right')
+        self.checkBox2 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
+                                           callback=self._updateCallback)
+
+
+        # row += 1
+        Label(self.mainWidget, text="---> DataTable", grid=(row, _col2), hAlign='right')
+        self.rotaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Rotameric', grid=(row, _col2 + 1),
+                                          textAlignment='left')
+        self.rotaName.setMinimumWidth(100)
 
         # row += 1
         # self.importButton = Button(self.mainWidget, grid=(row, _col2), gridSpan=(1,2),
@@ -336,56 +522,36 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             with undoBlockWithoutSideBar():
                 with notificationEchoBlocking():
 
-                    xtree = et.parse(xml_file)
-                    xroot = xtree.getroot()
+                    pdbReport = PDBreportReader(xml_file)
 
                     if self.checkBox.isChecked():
-                        _dataA = getViolationTable(xroot)
-                        structureData.newViolationTable(name=self.violName.text(), data=_dataA, comment='violated restraints from PDB')
+                        _dataA, _grpDataA = pdbReport.getViolationTable()
+                        structureData.newViolationTable(name=self.violName.text(), data=_dataA,
+                                                        comment='violated restraints from PDB')
 
-                        # self.project.newDataTable(name=self.violName.text(), data=_dataA, comment='violated restraints from PDB')
-                        # _dataB = TableFrame(getSimpleViolationTable(xroot))
-                        # self.project.newDataTable(name=self.violName.text()+'_simple', data=_dataB, comment='simplified violations from PDB')
+                        # Grouped table generator
+                        structureData.newViolationTable(name=self.violName.text()+'_Grouped', data=_grpDataA,
+                                                        comment='violated restraints from PDB')
 
                     if self.checkBox1.isChecked():
-                        _data1 = getRamachandranTable(xroot)
-                        structureData.newViolationTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
+                        _data1 = pdbReport.getRamachandranTable()
+                        _data2 = pdbReport.getSimpleRamachandranTable()
 
-                        _data2 = getSimpleRamachandranTable(xroot)
-                        structureData.newViolationTable(name=self.ramaName.text() + '_short', data=_data2, comment='Simplified Ramachandran Data')
+                        self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
+                        self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
 
-                        # tempGrp = TableFrame(tempRama.groupby(by = ['chain','resnum','said','ent', 'seq','resname'])['rama'].value_counts())
-                        # self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
-                        # self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
 
+                    if self.checkBox2.isChecked():
+                        _data3 = pdbReport.getSimpleRotamericTable()
+                        self.project.newDataTable(name=self.rotaName.text() + '_short', data=_data3,
+                                                  comment='Simplified Rotameric Data')
                     MessageDialog.showInfo(self.title, f'Completed importing {xml_file}')
 
             self.accept()
 
-    def _cleanupDialog(self):
-        if self.structureDataWidget:
-            self.structureDataWidget.unRegister()
-        if self.structureDataWidget:
-            self.structureDataWidget.unRegister()
 
-    def accept(self) -> None:
-        self._cleanupDialog()
-        return super().accept()
+if __name__ == '__main__':
 
-    def reject(self) -> None:
-        self._cleanupDialog()
-        return super().reject()
-
-
-def main():
-    from ccpn.ui.gui.widgets.Application import TestApplication
-
-    # app = TestApplication()
     popup = ImportPDBdataPopup(mainWindow=mainWindow)
     popup.show()
     popup.raise_()
-    # app.start()
-
-
-if __name__ == '__main__':
-    main()

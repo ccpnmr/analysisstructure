@@ -10,12 +10,12 @@ __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliz
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
-                 "J.Biomol.Nmr (2016), 66, 111-124, http://doi.org/10.1007/s10858-016-0060-y")
+                 "J.Biomol.Nmr (2016), 66, 111-124, https://doi.org/10.1007/s10858-016-0060-y")
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-03-09 21:13:06 +0000 (Wed, March 09, 2022) $"
+__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
+__dateModified__ = "$dateModified: 2022-11-30 10:43:38 +0000 (Wed, November 30, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -182,7 +182,7 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
 
         row += 1
         Label(self.mainWidget, text="Processed", grid=(row, 0), hAlign='right')
-        processDoneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1,2), setLayout=True)
+        processDoneFrame = Frame(self.mainWidget, grid=(row, 1), gridSpan=(1, 2), setLayout=True)
         self.cleanupDone = CheckBox.CheckBox(processDoneFrame, grid=(0, 0), text='cleanup', checked=False)
         self.cleanupDone.setEnabled(False)
         self.violationDone = CheckBox.CheckBox(processDoneFrame, grid=(0, 1), text='violations', checked=False)
@@ -207,10 +207,17 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
 
         row += 1
         Label(self.mainWidget, text="Generate violations.nef", grid=(row, 0), hAlign='right')
-        self.generateViolations = CheckBox.CheckBox(self.mainWidget,grid=(row,1), checked=True)
+        self.generateViolations = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
+        row += 1
+        Label(self.mainWidget, text="FoldViols", grid=(row, 0), hAlign='right')
+        self.useFold = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
+        row += 1
+        Label(self.mainWidget, text="RefineViols", grid=(row, 0), hAlign='right')
+        self.useRefine = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
 
         row += 1
-        self.processButton = Button(self.mainWidget, grid=(row, 1), text='Process', callback=self._processXplorCalculation,
+        self.processButton = Button(self.mainWidget, grid=(row, 1), text='Process',
+                                    callback=self._processXplorCalculation,
                                     hPolicy='expanding')
         self.processButton.setFixedHeight(_height)
 
@@ -295,9 +302,17 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
 
         # Process the directory
         with progressManager(self, f'Processing {myRun.runPath}'):
+            if self.useFold.isChecked():
+                myRun.processFold = True
+            if self.useRefine.isChecked():
+                myRun.processRefine = True
+
             myRun.processCalculation()
             if self.generateViolations.isChecked():
-                myRun._runViolationAnalysis()
+                if self.useFold.isChecked():
+                    myRun._runViolationAnalysis()
+                if self.useRefine.isChecked():
+                    myRun._runViolationAnalysisRefine()
 
         myRun.saveState()
         self._loadRunData()
