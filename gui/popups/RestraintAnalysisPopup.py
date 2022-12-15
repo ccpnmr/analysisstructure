@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-12-14 19:07:10 +0000 (Wed, December 14, 2022) $"
+__dateModified__ = "$dateModified: 2022-12-15 15:59:33 +0000 (Thu, December 15, 2022) $"
 __version__ = "$Revision: 3.1.0 $"
 #=========================================================================================
 # Created
@@ -35,7 +35,7 @@ from PyQt5 import QtWidgets, QtCore, QtGui
 from ccpn.core.ViolationTable import ViolationTable
 from ccpn.core.lib import Pid
 from ccpn.core.lib.Notifiers import Notifier
-from ccpn.core.lib.ContextManagers import progressHandler, ProgressCancelled
+from ccpn.core.lib.ContextManagers import progressHandler
 from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.MoreLessFrame import MoreLessFrame
 from ccpn.ui.gui.widgets.Label import Label
@@ -417,37 +417,21 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
 
         with progressHandler(title='Restraint Analysis Data',
                              text=f'Creating restraint analysis data:\n{options[_VIOLATIONNAME]} ...', autoClose=True) as progress:
-            try:
-                if (mm := next(calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger))):
-                    progress.setRange(0, mm + 1)
-                    for mm in calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger):
 
-                        if progress.wasCanceled():
-                            progress.setText('Cancelling...')  # may not be visible
-                            raise ProgressCancelled('Cancel')
+            if (mm := next(calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger))):
+                progress.setRange(0, mm + 1)
 
-                        if isinstance(mm, int):
-                            progress.setValue(mm)
+                # iterator does the work
+                for mm in calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger):
+                    progress.checkCancelled()
+                    progress.setValue(mm)
 
-            except ProgressCancelled:
-                getLogger().debug('progress cancelled')
+        if not progress.cancelled and not progress.error and accept:
+            # only close if there were no errors and not cancelled
+            self.accept()
 
-            except Exception as es:
-                # not cancel button
-                getLogger().warning(f'other warning: {es}')
-
-            else:
-                if accept:
-                    # only close if there were no errors and not cancelled
-                    self.accept()
-                # set the progress to 100%
-                progress.finalise()
-
-            finally:
-                # set closing conditions here, or call progress.close() if autoClose not set
-                progress.waitForEvents()
-                self._restraintAnalysisFrame._updateLabel()
-                self._restraintAnalysisFrame._outputName.entry.validator().resetCheck()
+        self._restraintAnalysisFrame._updateLabel()
+        self._restraintAnalysisFrame._outputName.entry.validator().resetCheck()
 
     #=========================================================================================
     # Dynamic resizing
