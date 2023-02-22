@@ -4,7 +4,7 @@ Module Documentation here
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
@@ -15,8 +15,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-12-15 15:59:33 +0000 (Thu, December 15, 2022) $"
-__version__ = "$Revision: 3.1.0 $"
+__dateModified__ = "$dateModified: 2023-02-22 17:37:57 +0000 (Wed, February 22, 2023) $"
+__version__ = "$Revision: 3.1.1 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -416,17 +416,21 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
             return
 
         with progressHandler(title='Restraint Analysis Data',
-                             text=f'Creating restraint analysis data:\n{options[_VIOLATIONNAME]} ...', autoClose=True) as progress:
+                             text=f'Creating restraint analysis data:\n{options[_VIOLATIONNAME]} ...', autoClose=True,
+                             raiseErrors=False) as progress:
 
-            if (mm := next(calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger))):
+            # generator that yields a number of models and an iteration count for the progress-handler
+            gen = calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger)
+            if mm := next(gen):
                 progress.setRange(0, mm + 1)
 
                 # iterator does the work
-                for mm in calculateRestraintAnalysisData(self.project, options, logger=self._guiLogger):
+                for mm in gen:
                     progress.checkCancelled()
-                    progress.setValue(mm)
+                    if isinstance(mm, int):
+                        progress.setValue(mm)
 
-        if not progress.cancelled and not progress.error and accept:
+        if not progress.cancelled and accept:
             # only close if there were no errors and not cancelled
             self.accept()
 
