@@ -22,7 +22,7 @@ class CyanaSpectraMapper:
                                         "dimensions":{'throughSpace':'H', 'oneBond':'HN', 'hetero':'N'}}
 
 
-    def __init__(self, project=project, spectra):
+    def __init__(self, project, spectra):
 
         self.project=project
 
