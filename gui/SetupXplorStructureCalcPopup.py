@@ -54,7 +54,6 @@ from ccpn.framework.Preferences import getPreferences, XPLOR_NIH_PATH,TALOS_PATH
 
 from ccpn.core.lib.ContextManagers import catchExceptions
 
-
 class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
     """
     Setup the Xplor calculation
@@ -226,51 +225,11 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
                                           bold = True,
                                           textColour='#008000')
 
-        # input data
-        # row += 1
-        # LabeledHLine(self.mainWidget, text='Refinement settings', grid=(row,0), gridSpan=(1,2),
-        #              style='DashLine', colour=self._GREY)
-        # row += 1
-        # self.doRefineLabel = Label(self.mainWidget, grid=(row, 0), text='Generate refine.py ?', hAlign='right', checked=False)
-        # self.doRefine = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        # row += 1
-        # self.pathLabel = Label(self.mainWidget, text="Path to master refine.py", grid=(row, 0), hAlign='right')
-        # self.pathData = PathEdit(self.mainWidget, grid=(row, 1), vAlign='t', )
-        # self.pathData.setMinimumWidth(400)
-        # self.pathData.setText('/Users/path/refineXplorMaster.py')
-        # self.pathDataButton = Button(self.mainWidget, grid=(row, 2), callback=self._getPathFromDialog,
-        #                                    icon='icons/directory', hPolicy='fixed')
-        #
-        # row += 1
-        # self.refineSingleLabel = Label(self.mainWidget, text="Append refine to xplor script", grid=(row, 0), hAlign='right')
-        #
-        # self.appendRefine = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        #
-        # row += 1
-        # refineFrame = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1,2), setLayout=True)
-        #
-        # self.entryLabel = Label(refineFrame, text="# Refinement Structures", grid=(row, 0), hAlign='right')
-        # self.numberOfStructures = Entry.IntEntry(refineFrame, grid=(row, 1))
-        # self.numberOfStructures.set(100)
-        #
-        # self.entryLabel = Label(refineFrame, text="# Return structures", grid=(row, 2), hAlign='right')
-        # self.returnStructures = Entry.IntEntry(refineFrame, grid=(row, 3))
-        # self.returnStructures.set(20)
 
-        # Actions
         row += 1
         LabeledHLine(self.mainWidget, text='Actions', grid=(row,0), gridSpan=(1,2),
                          style='DashLine', colour=self._GREY)
 
-        # row += 1
-        # Label(self.mainWidget, text="setup done", grid=(row, 0), hAlign='right')
-        # self.setupDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        # self.setupDone.setEnabled(False)
-        #
-        # row += 1
-        # Label(self.mainWidget, text="calculation done", grid=(row, 0), hAlign='right')
-        # self.calculationDone = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
-        # self.calculationDone.setEnabled(False)
 
         row += 1
         self.setupButton = Button(self.mainWidget, grid=(row, 1), text='Setup', callback=self._setupXplorCalculation,
@@ -302,6 +261,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
                     if mag.transferType == 'through-space':
                         thruSpacePKL.append(pklist)
                         break
+
 
             self.plsWidget._populate(self.plsWidget.leftList, thruSpacePKL) #self.project.peakLists)
 
@@ -335,10 +295,24 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         plsPids = self.plsWidget.rightList.getTexts()
 
+        tmp =[]
+
         csList = []
         for pl in plsPids:
-            pk = self.project.getByPid(pl)
-            csList.append(pk.chemicalShiftList)
+            pkl = self.project.getByPid(pl)
+
+            countNoVol = 0
+
+            for pk in pkl.peaks:
+                if (pk.volume == 0) or (pk.volume is None):
+                    countNoVol +=1
+            if countNoVol>0:
+                msg = 'peaklist' + pkl.pid + 'contains peaks with No volume \n'
+                                          +str(countNoVol)+"/"+str(len(peaks) + '\n This may cause calculation errors'
+                MessageDialog.showWarning(self.title, msg)
+                return
+
+            csList.append(pkl.chemicalShiftList)
         csList = list(set(csList))
         #csList = self.cslWidget.getSelectedObject()
 
