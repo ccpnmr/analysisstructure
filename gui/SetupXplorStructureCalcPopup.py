@@ -307,8 +307,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
                 if (pk.volume == 0) or (pk.volume is None):
                     countNoVol +=1
             if countNoVol>0:
-                msg = 'peaklist' + pkl.pid + 'contains peaks with No volume \n'
-                                          +str(countNoVol)+"/"+str(len(peaks) + '\n This may cause calculation errors'
+                msg = 'peaklist' + pkl.pid + 'contains peaks with No volume \n'+str(countNoVol)+"/"+str(len(peaks)) + '\n This may cause calculation errors'
                 MessageDialog.showWarning(self.title, msg)
                 return
 

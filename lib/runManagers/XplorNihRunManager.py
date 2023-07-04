@@ -646,6 +646,14 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # the results from the lowest energy 20 (of 100 total) structures is
 # summarized in fold_##.sa.stats
 
+# 
+# 11) run a refinement of the lowest energy structures from the fold
+#     calculation. Ten structures will be calculated for each input
+#     structure.
+
+  xplor -parallel {_parallel} refine.py -nef out.nef \
+                 $(getBest -num 10 -suffix .cif fold_##.sa.stats)
+
 # When run, the script validateFold.sh validates that the number of long-range
 # assignments determined by PASD is sufficient, and that the precision of
 # the structures calculated by fold.py is an acceptable (small) value.
