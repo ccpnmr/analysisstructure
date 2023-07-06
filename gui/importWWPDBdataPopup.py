@@ -121,11 +121,11 @@ else:
         ntDef = _ntDefs.getDef((residueType, atomName))
 
 class PDBreportReader():
-    def __init__(self, reportXML):
+    def __init__(self, reportXML, project):
         self.report = reportXML
         self.xtree = et.parse(self.report)
         self.xroot = self.xtree.getroot()
-
+        self.project = project
 
     def removeSpaces(self, txt):
         return ','.join(txt.split())
@@ -175,11 +175,13 @@ class PDBreportReader():
         nefAtomName = self._getNefName(ntDef)
         return nefAtomName
 
-        groupByPDBviolTable = viol_restr_table2.groupby(
-            ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'resnum_1', 'atom_1',
-             'resname_2', 'seq_2', 'resnum_2', 'atom_2', 'model', 'violation'], ).count().reset_index()
+    def getRestraintPID(self, pid, restraintSerials, restraintSerial):
+        restraintTable = self.project.getByPid(pid)
 
-    def getViolationTable(self) -> pd.DataFrame:
+        rePID = restraintTable.restraints[restraintSerials.index(restraintSerial)].pid
+        return rePID
+
+    def getViolationTable(self, structureDataPID) -> pd.DataFrame:
         """Parse the xml xroot into panda's dataFrame
         :return panda's DataFrame
         """
@@ -196,8 +198,9 @@ class PDBreportReader():
         viol_restr_table1 = pd.DataFrame(rows)
 
         # Drop unneeded columns
-        columnsToDrop = ['altcode_1', 'altcode_2', 'chain_1', 'chain_2', 'ent_1', 'ent_2', 'said_1', 'said_2',
-                            'icode_1', 'icode_2', ]
+        columnsToDrop = ['altcode_1', 'altcode_2', 'ent_1', 'ent_2', 'said_1', 'said_2',
+                            'icode_1', 'icode_2', 'resnum_1', 'resnum_2']
+
         viol_restr_table1 = viol_restr_table1.drop(columns=columnsToDrop, axis=1)
         print(viol_restr_table1.head())
 
@@ -216,10 +219,52 @@ class PDBreportReader():
         viol_restr_table2['atom_2'] = viol_restr_table2.apply(lambda row: self.getAtomName(row['resname_2'],
                                                                                               row['atom_2']), axis=1)
 
-        groupByPDBviolTable = viol_restr_table2.groupby(
-            ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'resnum_1', 'atom_1',
-             'resname_2', 'seq_2', 'resnum_2', 'atom_2', 'model', 'violation'], ).count().reset_index()
 
+        groupByPDBviolTable = viol_restr_table2.groupby(
+            ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'atom_1',
+             'resname_2', 'seq_2', 'atom_2', 'model', 'violation','chain_1','chain_2'], ).count().reset_index()
+        print(groupByPDBviolTable.head())
+
+        rtableSerials = [str(r.serial) for r in structureDataPID.restraintTables]
+
+        groupByPDBviolTable["RestraintTable"] = groupByPDBviolTable.apply(lambda row: structureDataPID.restraintTables[rtableSerials.index(row["rlist_id"])].pid, axis = 1)
+
+
+        rtablePids = [r.pid for r in structureDataPID.restraintTables]
+
+        restraintSerials = []
+        for rt in structureDataPID.restraintTables:
+            temp = []
+            for re in rt.restraints:
+                temp.append(str(re.serial))
+            restraintSerials.append(temp)
+
+
+
+        groupByPDBviolTable['Restraint Pid'] = groupByPDBviolTable.apply(lambda row:
+                                                                          self.getRestraintPID(row['RestraintTable'],
+                                                                                               restraintSerials[rtablePids.index(row['RestraintTable'])],
+                                                                                               row["rest_id"]), axis = 1)
+
+        groupByPDBviolTable['atoms'] = groupByPDBviolTable.apply(lambda row: " - ".join(self.project.getByPid(row['Restraint Pid']).restraintContributions[0].restraintItems[0]), axis = 1)
+
+
+        columnNameDict = {  'rlist_id':'rlist_id',
+                            'rest_id':'restraint_id',
+                             'resname_1':'residue_name_1',
+                             'seq_1':'sequence_code_1',
+                             'atom_1':'atom_name_1',
+                             'resname_2':'residue_name_2',
+                             'seq_2':'sequence_code_2',
+                             'atom_2':'atom_name_2',
+                             'model':'model_id',
+                             'violation':'violation',
+                             'chain_1':'chain_code_1',
+                             'chain_2':'chain_code_2' }
+
+        viol_restr_table1 = viol_restr_table1.rename(columns=columnNameDict)
+        groupByPDBviolTable=groupByPDBviolTable.rename(columns=columnNameDict)
+        print(groupByPDBviolTable.head())
         return viol_restr_table1, groupByPDBviolTable
 
     def getSimpleViolationTable(self):
@@ -447,7 +492,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         # row += 1
         Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
-        self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violatedRestraints', grid=(row, _col2 + 1),
+        self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violated', grid=(row, _col2 + 1),
                                           textAlignment='left')
         self.violName.setMinimumWidth(100)
 
@@ -523,16 +568,25 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             with undoBlockWithoutSideBar():
                 with notificationEchoBlocking():
 
-                    pdbReport = PDBreportReader(xml_file)
+                    pdbReport = PDBreportReader(xml_file, self.project)
 
                     if self.checkBox.isChecked():
-                        _dataA, _grpDataA = pdbReport.getViolationTable()
-                        structureData.newViolationTable(name=self.violName.text(), data=_dataA,
-                                                        comment='violated restraints from PDB')
+                        _dataA, _grpDataA = pdbReport.getViolationTable(structureData)
+
+                        unique_rest_ids = sorted(_dataA['rlist_id'].unique().tolist())
+
+                        for uniqueRestID in unique_rest_ids:
+                            filtered_df = _dataA[_dataA['rlist_id'] == uniqueRestID]
+                            dfName = self.violName.text() + '_restraintList' + str(uniqueRestID)
+                            structureData.newViolationTable(name=dfName, data=filtered_df,
+                                                            comment='violated restraints from PDB')
 
                         # Grouped table generator
-                        structureData.newViolationTable(name=self.violName.text()+'_Grouped', data=_grpDataA,
-                                                        comment='violated restraints from PDB')
+                        for uniqueRestID in unique_rest_ids:
+                            filtered_df = _grpDataA[_grpDataA['rlist_id'] == uniqueRestID]
+                            dfName = self.violName.text() + '_restraintList' + str(uniqueRestID)
+                            structureData.newViolationTable(name=dfName+'_Grouped', data=filtered_df,
+                                                        comment='Group violated restraints from PDB')
 
                     if self.checkBox1.isChecked():
                         _data1 = pdbReport.getRamachandranTable()
