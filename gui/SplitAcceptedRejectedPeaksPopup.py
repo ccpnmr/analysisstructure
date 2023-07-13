@@ -4,7 +4,7 @@ Alpha version of a popup for setting up a structure calculation using Xplor-NIH 
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
@@ -17,8 +17,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 __modifiedBy__ = "$Author: Eliza $"
 __dateModified__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-12-14 19:07:10 +0000 (Wed, December 14, 2022) $"
-__version__ = "$Revision: 3.1.0 $"
+__dateModified__ = "$dateModified: 2023-07-13 12:22:20 +0100 (Thu, July 13, 2023) $"
+__version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -28,18 +28,16 @@ __date__ = "$Date: 2021-04-27 16:04:57 +0100 (Tue, April 27, 2021) $"
 # Start of code
 #=========================================================================================
 
-from PyQt5 import QtCore, QtGui, QtWidgets
+from PyQt5 import QtWidgets
 
-from ccpn.ui.gui.widgets.PulldownListsForObjects import PeakListPulldown, ChemicalShiftListPulldown, ChainPulldown
+from ccpn.ui.gui.widgets.PulldownListsForObjects import PeakListPulldown
 from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
-from ccpn.ui.gui.widgets.ListWidget import ListWidgetPair
 from ccpn.ui.gui.widgets.Label import Label
 from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.ui.gui.widgets import Entry
 
 from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking, \
     catchExceptions
-from ccpn.util.Logging import getLogger
 
 
 def rejectPeaks(peakList, peaksWithoutRestraints):
@@ -179,23 +177,13 @@ class SplitAcceptedRejectedPeaksPopup(CcpnDialogMainWidget):
         if self.pkWidget:
             self.pkWidget.unRegister()
 
-    def accept(self) -> None:
-        self._cleanupDialog()
-        return super().accept()
-
-    def reject(self) -> None:
-        self._cleanupDialog()
-        return super().reject()
-
 
 def main():
     from ccpn.ui.gui.widgets.Application import TestApplication
 
-    # app = TestApplication()
-    popup = SetupSplitPeakListPopup(mainWindow=mainWindow)
-    popup.show()
-    popup.raise_()
-    # app.start()
+    app = TestApplication()
+    popup = SplitAcceptedRejectedPeaksPopup(mainWindow=mainWindow)
+    popup.exec_()
 
 
 if __name__ == '__main__':

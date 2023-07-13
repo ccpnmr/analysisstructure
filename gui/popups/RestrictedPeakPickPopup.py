@@ -4,7 +4,7 @@ This functionality removes the diagonal (i.e. the H,H) peaks of a 3D-NOESY spect
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
@@ -15,8 +15,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-11-24 19:03:30 +0000 (Thu, November 24, 2022) $"
-__version__ = "$Revision: 3.1.0 $"
+__dateModified__ = "$dateModified: 2023-07-13 12:22:20 +0100 (Thu, July 13, 2023) $"
+__version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -26,53 +26,48 @@ __date__ = "$Date: 2022-02-02 14:08:56 +0000 (Wed, February 02, 2022) $"
 # Start of code
 #=========================================================================================
 
-import math
-from ccpn.core.lib.ContextManagers import undoBlock, notificationBlanking, undoBlockWithoutSideBar
-from ccpn.ui.gui.widgets.ButtonList import ButtonList
-from ccpn.ui.gui.widgets.DoubleSpinbox import DoubleSpinbox, ScientificDoubleSpinBox
-from ccpn.ui.gui.widgets.Label import Label
-from ccpn.ui.gui.popups.Dialog import CcpnDialog
+from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.MessageDialog import showWarning
-import ccpn.ui.gui.widgets.CompoundWidgets as cw
-from ccpn.ui.gui.widgets.PulldownListsForObjects import SpectrumPulldown, PeakListPulldown
-
+from ccpn.ui.gui.widgets.PulldownListsForObjects import PeakListPulldown
 
 
 PriorityExpTypeSpectra = ['H[C]_H.through-space']  # show first on the list spectra with this ExpType
 
 
-class RestrictedPeakPickPopup(CcpnDialog):
+class RestrictedPeakPickPopup(CcpnDialogMainWidget):
 
     def __init__(self, parent=None, mainWindow=None, title='Restricted PeakPick', **kw):
-        CcpnDialog.__init__(self, parent, setLayout=True, windowTitle=title, **kw)
+        super().__init__(parent, setLayout=True, windowTitle=title, **kw)
         self.mainWindow = mainWindow
         self.application = mainWindow.application
         self.project = mainWindow.application.project
         self.current = mainWindow.application.current
+
         self._createWidget()
-        if len(self.current.peaks)==0:
+
+        if len(self.current.peaks) == 0:
             showWarning('No current peaks', 'Select peak(s) to start Restricted Peak Pick on a target spectrum.')
 
+        # enable the buttons
+        txt = 'Pick Restricted Peaks'
+        self.setOkButton(callback=self._okCallback, tipText=txt, text=txt, enabled=True)
+        self.setCancelButton(callback=self.reject, tipText='Cancel', text='Cancel')
+        self.setDefaultButton(self.CANCELBUTTON)
+
+        # initialise the buttons and dialog size
+        self._postInit()
+        self._okButton = self.dialogButtons.button(self.OKBUTTON)
+
     def _createWidget(self):
-        n = 0
-        self.peakListPullDownCW = PeakListPulldown(self, labelText='Target PeakList',
+        row = 0
+        self.peakListPullDownCW = PeakListPulldown(self.mainWidget, labelText='Target PeakList',
                                                    filterFunction=self._filterPeakLists,
-                                                   mainWindow=self.mainWindow, grid=(n, 0))
+                                                   mainWindow=self.mainWindow, grid=(row, 0))
         self.peakListPullDown = self.peakListPullDownCW.pulldownList
-        n += 1
-        buttonList = ButtonList(self, ['Cancel', 'Pick Restricted Peaks'], [self.reject, self._okButton], grid=(n, 0))
 
     def _cleanupDialog(self):
         if self.peakListPullDownCW:
             self.peakListPullDownCW.unRegister()
-
-    def accept(self) -> None:
-        self._cleanupDialog()
-        return super().accept()
-
-    def reject(self) -> None:
-        self._cleanupDialog()
-        return super().reject()
 
     def _filterPeakLists(self, pids):
         """
@@ -99,12 +94,13 @@ class RestrictedPeakPickPopup(CcpnDialog):
         self.accept()
 
 
-if __name__ == "__main__":
+def main():
     from ccpn.ui.gui.widgets.Application import TestApplication
-
 
     app = TestApplication()
     popup = RestrictedPeakPickPopup()  #mainWindow=mainWindow)
-    popup.show()
-    popup.raise_()
-    # app.start()
+    popup.exec_()
+
+
+if __name__ == "__main__":
+    main()
