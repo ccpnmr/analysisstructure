@@ -5,7 +5,7 @@ Alpha version of a popup for setting up a structure calculation using Xplor-NIH 
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-12-14 19:07:10 +0000 (Wed, December 14, 2022) $"
-__version__ = "$Revision: 3.1.0 $"
+__dateModified__ = "$dateModified: 2023-08-04 11:18:46 +0100 (Fri, August 04, 2023) $"
+__version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -307,7 +307,9 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
                 if (pk.volume == 0) or (pk.volume is None):
                     countNoVol +=1
             if countNoVol>0:
-                msg = 'peaklist' + pkl.pid + 'contains peaks with No volume \n'+str(countNoVol)+"/"+str(len(peaks)) + '\n This may cause calculation errors'
+                msg = 'Peaklist ' + pkl.pid + ' contains ' + str(countNoVol) + \
+                      ' peak(s) with no volume. \n' + \
+                      '\n This may cause calculation errors.'
                 MessageDialog.showWarning(self.title, msg)
                 return
 
