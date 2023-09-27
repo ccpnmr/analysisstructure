@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2023-07-13 12:22:20 +0100 (Thu, July 13, 2023) $"
+__dateModified__ = "$dateModified: 2023-09-27 15:41:04 +0100 (Wed, September 27, 2023) $"
 __version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
@@ -50,7 +50,7 @@ class RestrictedPeakPickPopup(CcpnDialogMainWidget):
 
         # enable the buttons
         txt = 'Pick Restricted Peaks'
-        self.setOkButton(callback=self._okCallback, tipText=txt, text=txt, enabled=True)
+        self.setOkButton(callback=self._okButton, tipText=txt, text=txt, enabled=True)
         self.setCancelButton(callback=self.reject, tipText='Cancel', text='Cancel')
         self.setDefaultButton(self.CANCELBUTTON)
 
@@ -93,6 +93,10 @@ class RestrictedPeakPickPopup(CcpnDialogMainWidget):
                 peakList.restrictedPick(positionCodeDict=_positionCodeDict, doPos=True, doNeg=False)
         self.accept()
 
+
+#=========================================================================================
+# main
+#=========================================================================================
 
 def main():
     from ccpn.ui.gui.widgets.Application import TestApplication
