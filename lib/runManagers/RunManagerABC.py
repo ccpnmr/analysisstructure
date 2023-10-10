@@ -7,7 +7,7 @@ IN_PROGRESS
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See http://www.ccpn.ac.uk/v3-software/downloads/license",
@@ -19,9 +19,9 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2022-11-30 10:44:10 +0000 (Wed, November 30, 2022) $"
-__version__ = "$Revision: 3.1.0 $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2023-10-10 16:27:29 +0100 (Tue, October 10, 2023) $"
+__version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -56,7 +56,7 @@ class RunManagerABC(CcpNmrJson):
     _OUTPUT_NEF_PATH = 'out.nef'
     _SCRIPT_PATH = 'script.sh'
 
-    classVersion = 3.1
+    classVersion = '3.1.0'
     saveAllTraitsToJson = True
 
     WARNING = Unicode('This is a runManager file; it will be automatically overwritten')
@@ -72,7 +72,7 @@ class RunManagerABC(CcpNmrJson):
     )
     useTimeStamp = Bool(default_value=True).tag(info='flag to indicate if a timestamp should be used in generating the run directory'
     )
-    _timeStamp = Unicode(allow_none=True, default_value=None).tag(
+    _timeStamp = Unicode(default_value=None).tag(
                                     info='The timestamp of the structure calculation run'
     )
 
