@@ -15,8 +15,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2023-02-22 17:37:57 +0000 (Wed, February 22, 2023) $"
-__version__ = "$Revision: 3.1.1 $"
+__dateModified__ = "$dateModified: 2023-12-01 19:07:02 +0000 (Fri, December 01, 2023) $"
+__version__ = "$Revision: 3.2.1 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -341,8 +341,10 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
         self.setCloseButton(callback=self.reject, tipText='Close dialog')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
 
+    def _postInit(self):
         # initialise the buttons and dialog size
-        self._postInit()
+        super()._postInit()
+
         self._createCloseButton = self.dialogButtons.button(self.OKBUTTON)
         self._createButton = self.dialogButtons.button(self.APPLYBUTTON)
         self._closeButton = self.dialogButtons.button(self.CLOSEBUTTON)

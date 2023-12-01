@@ -15,8 +15,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2023-09-27 15:41:04 +0100 (Wed, September 27, 2023) $"
-__version__ = "$Revision: 3.2.0 $"
+__dateModified__ = "$dateModified: 2023-12-01 19:07:02 +0000 (Fri, December 01, 2023) $"
+__version__ = "$Revision: 3.2.1 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -53,10 +53,6 @@ class RestrictedPeakPickPopup(CcpnDialogMainWidget):
         self.setOkButton(callback=self._okButton, tipText=txt, text=txt, enabled=True)
         self.setCancelButton(callback=self.reject, tipText='Cancel', text='Cancel')
         self.setDefaultButton(self.CANCELBUTTON)
-
-        # initialise the buttons and dialog size
-        self._postInit()
-        self._okButton = self.dialogButtons.button(self.OKBUTTON)
 
     def _createWidget(self):
         row = 0
