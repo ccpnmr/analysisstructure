@@ -14,8 +14,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Luca Mureddu $"
-__dateModified__ = "$dateModified: 2023-06-29 16:41:49 +0100 (Thu, June 29, 2023) $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2023-10-11 09:11:05 +0100 (Wed, October 11, 2023) $"
 __version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
@@ -40,7 +40,7 @@ from datetime import datetime
 from distutils.dir_util import copy_tree
 
 from ccpn.util.traits.CcpNmrTraits import \
-    Unicode, Dict, List, V3ObjectList, V3Object, Bool, CPath, Int
+    Unicode, Dict, List, Bool, CPath, Int
 from ccpn.util.Logging import getLogger
 from ccpn.util.Path import aPath, Path
 

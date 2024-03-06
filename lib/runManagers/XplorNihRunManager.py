@@ -6,7 +6,7 @@ IN_PROGRESS
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2022"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
 __credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See http://www.ccpn.ac.uk/v3-software/downloads/license",
@@ -19,8 +19,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2022-12-20 10:06:48 +0000 (Tue, December 20, 2022) $"
-__version__ = "$Revision: 3.1.0 $"
+__dateModified__ = "$dateModified: 2023-10-11 09:11:05 +0100 (Wed, October 11, 2023) $"
+__version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -44,7 +44,8 @@ from datetime import datetime
 from distutils.dir_util import copy_tree
 
 from ccpn.util.traits.CcpNmrTraits import \
-    Unicode, Dict, List, V3ObjectList, V3Object, Bool, CPath, Int
+    Unicode, Dict, List, Bool, CPath, Int, TList
+from ccpn.core.lib.CoreTraits import V3Object
 from ccpn.util.Logging import getLogger
 from ccpn.util.Path import aPath, Path
 
@@ -70,7 +71,7 @@ class XplorNihRunManager(RunManagerABC):
     # xplor_nih-specific
 
     # cleaning up and violation analysis
-    nefViolationPath = CPath(allow_none=True, default_value=None).tag(
+    nefViolationPath = CPath(default_value=None).tag(
                                             info='The (relative) path of the violation file in Nef format'
     )
 
@@ -92,14 +93,14 @@ class XplorNihRunManager(RunManagerABC):
     _talosnPath = RunManagerABC._executable2     # just a better name
 
 
-    peakLists = V3ObjectList(default_value=[]).tag(
+    peakLists = TList(V3Object('PeakList'), default_value=[]).tag(
                                     info='The list of peakList objects used in the structure calculation run'
     )
-    chain = V3ObjectList(default_value=[]).tag(
+    chain = TList(V3Object('Chain'), default_value=[]).tag(
                                     info='The list of chain object used in the structure calculation run'
     )
 
-    chemicalShiftList = V3ObjectList(default_value=[]).tag(
+    chemicalShiftList = TList(V3Object('ChemicalShiftList'), default_value=[]).tag(
                                     info='The list of chemicalShiftList object used in the structure calculation run'
     )
 
