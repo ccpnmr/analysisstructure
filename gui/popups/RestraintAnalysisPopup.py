@@ -15,7 +15,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2024-03-22 16:10:17 +0000 (Fri, March 22, 2024) $"
+__dateModified__ = "$dateModified: 2024-03-28 16:42:04 +0000 (Thu, March 28, 2024) $"
 __version__ = "$Revision: 3.2.2 $"
 #=========================================================================================
 # Created
@@ -34,7 +34,7 @@ from PyQt5 import QtWidgets, QtCore, QtGui
 
 from ccpn.core.ViolationTable import ViolationTable
 from ccpn.core.lib import Pid
-from ccpn.core.lib.Notifiers import Notifier
+from ccpn.core.lib.Notifiers import Notifier, _makeNotifiers
 from ccpn.core.lib.ContextManagers import progressHandler
 from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.MoreLessFrame import MoreLessFrame
@@ -169,8 +169,8 @@ class RestraintAnalysisWidget(ScrollableFrame):
     def _registerNotifiers(self, notifierBase):
         """Add notifiers to handle violation-tables
         """
-        self._violationNotifier = notifierBase.setNotifier(self.project, [Notifier.CREATE, Notifier.DELETE, Notifier.CHANGE, Notifier.RENAME],
-                                                           ViolationTable.__name__, self._violationCallback, onceOnly=True)
+        self._violationNotifier = _makeNotifiers(self.project, [Notifier.CREATE, Notifier.DELETE, Notifier.CHANGE, Notifier.RENAME],
+                                                 ViolationTable.__name__, self._violationCallback, onceOnly=True)
 
     def close(self) -> bool:
         """Clean up and close
