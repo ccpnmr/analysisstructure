@@ -445,10 +445,6 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
 
-        # initialise the buttons and dialog size
-        self._postInit()
-        # self._okButton = self.dialogButtons.button(self.OKBUTTON)
-
     def _createWidgets(self):
 
         _height = 30

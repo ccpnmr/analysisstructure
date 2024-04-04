@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-03-04 15:01:14 +0000 (Mon, March 04, 2024) $"
-__version__ = "$Revision: 3.2.2 $"
+__dateModified__ = "$dateModified: 2024-04-04 15:19:19 +0100 (Thu, April 04, 2024) $"
+__version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -88,10 +88,6 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         # self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Setup', enabled=True)
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
-
-        # initialise the buttons and dialog size
-        self._postInit()
-        # self._okButton = self.dialogButtons.button(self.OKBUTTON)
 
     def _createWidgets(self):
         """Create the widgets"""
