@@ -6,8 +6,9 @@ Alpha version of a popup for setting up a structure calculation using Xplor-NIH 
 # Licence, Reference and Credits
 #=========================================================================================
 __copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
-__credits__ = ("Ed Brooksbank, Joanna Fox, Morgan Hayward, Victoria A Higman, Luca Mureddu",
-               "Eliza Płoskoń, Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
+__credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
+               "Timothy J Ragan, Brian O Smith, Daniel Thompson",
+               "Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
@@ -16,7 +17,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-04-04 15:19:19 +0100 (Thu, April 04, 2024) $"
+__dateModified__ = "$dateModified: 2024-05-22 14:42:26 +0100 (Wed, May 22, 2024) $"
 __version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
@@ -56,7 +57,7 @@ from ccpn.core.lib.ContextManagers import catchExceptions
 
 class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
     """
-    Setup the Xplor calculation
+    Set up the Xplor calculation
     """
     FIXEDWIDTH = True
     FIXEDHEIGHT = False
@@ -74,7 +75,6 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
             self.application = mainWindow.application
             self.current = self.application.current
             self.project = mainWindow.project
-
         else:
             self.mainWindow = None
             self.application = None
@@ -88,6 +88,10 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         # self.setOkButton(callback=self._okCallback, tipText =self.tipText, text='Setup', enabled=True)
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
+
+        # initialise the buttons and dialog size
+        self._postInit()
+        # self._okButton = self.dialogButtons.button(self.OKBUTTON)
 
     def _createWidgets(self):
         """Create the widgets"""
@@ -133,29 +137,11 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         LabeledHLine(self.mainWidget, text='Settings', grid=(row,0), gridSpan=(1,2),
                      style='DashLine', colour=self._GREY)
 
-        _preferences = getPreferences()
-
-        if len(_preferences.get(XPLOR_NIH_PATH)) > 4 and len(_preferences.get(TALOS_PATH)) > 4:
-            row += 1
-            notifyframe = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1, 2), setLayout=True)
-            Label(notifyframe, text="-- Xplor & Talos paths are set --",
-                  grid=(row, 0),
-                  hAlign='center',
-                  bold = True,
-                  textColour='#008000')
-
-        if _preferences.get(XPLOR_NIH_PATH) is None or len(_preferences.get(XPLOR_NIH_PATH)) < 4:
-            row += 1
-            Label(self.mainWidget, text="Please set xplor_nih path in preferences... ", grid=(row, 0), hAlign='right')
-            Button(self.mainWidget, grid=(row, 1), icon='icons/directory', hPolicy='fixed',
-                    callback=self._openPreferencesPopup
-                    )
-        if _preferences.get(TALOS_PATH) is None or len(_preferences.get(TALOS_PATH)) < 4:
-            row += 1
-            Label(self.mainWidget, text="Please set Talos path in preferences... ", grid=(row, 0), hAlign='right')
-            Button(self.mainWidget, grid=(row, 1), icon='icons/directory', hPolicy='fixed',
-                    callback=self._openPreferencesPopup
-                    )
+        row += 1
+        # create a frame to put the Xplor/Talos information
+        self._pathsFrame = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1, 2), setLayout=True)
+        self._setPathWidgetsFromPreferences()
+        self._updatePathWidgetsFromPreferences()
 
         # row += 1
         # Label(self.mainWidget, text="xplor_nih path", grid=(row, 0), hAlign='right')
@@ -234,15 +220,51 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
 
         self._populateWsFromProjectInfo()
 
+    def _setPathWidgetsFromPreferences(self):
+        """Create widgets for preferences.
+        """
+        _preferences = getPreferences()
+        row = 0
+        self._pathsSetLabel = Label(self._pathsFrame, text="-- Xplor & Talos paths are set --",
+                                    grid=(row, 0),
+                                    hAlign='centre', bold=True)
+        self._pathsButton = Button(self._pathsFrame, grid=(row, 1), gridSpan=(3, 1),
+                                   icon='icons/gearbox', hPolicy='fixed',
+                                   callback=self._openPreferencesPopup)
+        row += 1
+        self._pathXplor = Label(self._pathsFrame, text="Please set xplor_nih path in preferences... ",
+                                grid=(row, 0), hAlign='right')
+        row += 1
+        self._pathTalos = Label(self._pathsFrame, text="Please set Talos path in preferences... ",
+                                grid=(row, 0), hAlign='right')
+
+    def _updatePathWidgetsFromPreferences(self):
+        """Set the widget's visibility depending on whether the correct setups are applied in preferences.
+        """
+        _preferences = getPreferences()
+        if ((_preferences.get(XPLOR_NIH_PATH) and len(_preferences.get(XPLOR_NIH_PATH)) > 4) and
+                (_preferences.get(TALOS_PATH) and len(_preferences.get(TALOS_PATH)) > 4)):
+            self._pathsSetLabel.setVisible(True)
+            self._pathXplor.setVisible(False)
+            self._pathTalos.setVisible(False)
+        else:
+            self._pathsSetLabel.setVisible(False)
+            if not _preferences.get(XPLOR_NIH_PATH) or len(_preferences.get(XPLOR_NIH_PATH)) <= 4:
+                self._pathXplor.setVisible(True)
+            if not _preferences.get(TALOS_PATH) or len(_preferences.get(TALOS_PATH)) <= 4:
+                self._pathTalos.setVisible(True)
+
     def _openPreferencesPopup(self):
         """Open the preferences popup to adjust the executable paths
         """
         _preferences = getPreferences()
         popup = PreferencesPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
         popup.tabWidget.setCurrentIndex(3)
-        popup.exec()
-        #self.xplorPath.set(_preferences.get(XPLOR_NIH_PATH))
-        #self.talosnPath.set(_preferences.get(TALOS_PATH))
+        popup.exec_()
+        # reset the widgets from the updated preferences
+        self._updatePathWidgetsFromPreferences()
+        # self.xplorPath.set(_preferences.get(XPLOR_NIH_PATH))
+        # self.talosnPath.set(_preferences.get(TALOS_PATH))
 
     def _populateWsFromProjectInfo(self):
         if self.project:
@@ -270,7 +292,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
             self.pathData.setText(str(path))
 
     def _setupXplorCalculation(self):
-        """Clicked 'setup': setup the calculation
+        """Clicked 'setup': set up the calculation
         """
         from  ccpn.AnalysisStructure.lib.runManagers.XplorNihRunManager import XplorNihRunManager
 
