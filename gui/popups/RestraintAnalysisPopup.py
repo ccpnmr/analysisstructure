@@ -5,8 +5,9 @@ Module Documentation here
 # Licence, Reference and Credits
 #=========================================================================================
 __copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
-__credits__ = ("Ed Brooksbank, Joanna Fox, Morgan Hayward, Victoria A Higman, Luca Mureddu",
-               "Eliza Płoskoń, Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
+__credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
+               "Timothy J Ragan, Brian O Smith, Daniel Thompson",
+               "Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
@@ -15,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-04-04 15:19:20 +0100 (Thu, April 04, 2024) $"
-__version__ = "$Revision: 3.2.5 $"
+__dateModified__ = "$dateModified: 2024-06-28 21:15:25 +0100 (Fri, June 28, 2024) $"
+__version__ = "$Revision: 3.2.4 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -145,7 +146,8 @@ class RestraintAnalysisWidget(ScrollableFrame):
 
         row += 1
         _frame = MoreLessFrame(parent, name='Output', showMore=False, grid=(row, 0), gridSpan=(1, 3))
-        self._textEditor = TextEditor(_frame.contentsFrame, grid=(row, 0), gridSpan=(1, 3), enabled=True, addWordWrap=True)
+        self._textEditor = TextEditor(_frame.contentsFrame, grid=(row, 0), gridSpan=(1, 3), enabled=True,
+                                      addWordWrap=True)
         self._textEditor.setLineWrapMode(QtWidgets.QTextEdit.NoWrap)
 
         row += 1
@@ -169,8 +171,11 @@ class RestraintAnalysisWidget(ScrollableFrame):
     def _registerNotifiers(self, notifierBase):
         """Add notifiers to handle violation-tables
         """
-        self._violationNotifier = notifierBase.setNotifier(self.project, [Notifier.CREATE, Notifier.DELETE, Notifier.CHANGE, Notifier.RENAME],
-                                                           ViolationTable.__name__, self._violationCallback, onceOnly=True)
+        self._violationNotifier = notifierBase.setNotifier(self.project,
+                                                           [Notifier.CREATE, Notifier.DELETE, Notifier.CHANGE,
+                                                            Notifier.RENAME],
+                                                           ViolationTable.__name__, self._violationCallback,
+                                                           onceOnly=True)
 
     def close(self) -> bool:
         """Clean up and close
@@ -231,11 +236,14 @@ class RestraintAnalysisWidget(ScrollableFrame):
         """
         if self.project and (resTable := self.project.getByPid(pid)):
             _texts = ['> Select <'] + [vt.pid for vt in self.project.violationTables
-                                       if not (deleted and vt in deleted) and vt.getMetadata(_RESTRAINTTABLE) == pid and vt.getMetadata(_VIOLATIONRESULT) is not True]
+                                       if not (deleted and vt in deleted) and
+                                       vt.getMetadata(_RESTRAINTTABLE) == pid and
+                                       vt.getMetadata(_VIOLATIONRESULT) is not True]
             self._vTable.modifyTexts(texts=_texts)
 
             # set validator to check names in the parent structureData
-            _validator = LineEditValidatorCoreObjectMergeName(parent=self._outputName.entry, target=resTable.structureData, klass=ViolationTable,
+            _validator = LineEditValidatorCoreObjectMergeName(parent=self._outputName.entry,
+                                                              target=resTable.structureData, klass=ViolationTable,
                                                               allowSpace=False, allowEmpty=False, warnRename=True)
             _validator.nameFromLineEdit = lambda value: f'{resTable.name if resTable else ""}_{value}'
 
@@ -417,8 +425,8 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
         if not (options := self._restraintAnalysisFrame._getValues()):
             return
 
-        with progressHandler(title='Restraint Analysis Data',
-                             text=f'Creating restraint analysis data:\n{options[_VIOLATIONNAME]} ...', autoClose=True,
+        with progressHandler(self.mainWindow, title='Restraint Analysis Data',
+                             text=f'Creating restraint analysis data:\n{options[_VIOLATIONNAME]} ...',
                              raiseErrors=False) as progress:
 
             # generator that yields a number of models and an iteration count for the progress-handler
@@ -461,7 +469,8 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
 
         # create a single-shot - waits until gui is up-to-date before firing first iteration of size adjust
         QtCore.QTimer.singleShot(0, partial(dynamicSizeAdjust, widget=self, sizeFunction=self._targetSize,
-                                            adjustWidth=True, adjustHeight=True, completedFunction=self._resizeCompleted))
+                                            adjustWidth=True, adjustHeight=True,
+                                            completedFunction=self._resizeCompleted))
 
     def _targetSize(self) -> typing.Optional[tuple]:
         """Get the size of the widget to match the popup to.
@@ -473,7 +482,8 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
         """
         try:
             # get the widths of the dialog and the current widget to match against
-            moreLessSizes = reduce(add, (itm.sizeHint() for itm in self._moreLessFrames if not itm.contentsVisible), QtCore.QSize(0, 0))
+            moreLessSizes = reduce(add, (itm.sizeHint() for itm in self._moreLessFrames if not itm.contentsVisible),
+                                   QtCore.QSize(0, 0))
             moreLessSizes.setWidth(0)
 
             # not sure why frame is not considering the visible state of the moreLessFrames
