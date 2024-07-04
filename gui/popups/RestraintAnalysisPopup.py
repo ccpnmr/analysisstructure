@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-06-28 21:15:25 +0100 (Fri, June 28, 2024) $"
-__version__ = "$Revision: 3.2.4 $"
+__dateModified__ = "$dateModified: 2024-07-04 18:51:58 +0100 (Thu, July 04, 2024) $"
+__version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -423,7 +423,7 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
         if not (options := self._restraintAnalysisFrame._getValues()):
             return
 
-        with progressHandler(self.mainWindow, title='Restraint Analysis Data',
+        with progressHandler(title='Restraint Analysis Data',
                              text=f'Creating restraint analysis data:\n{options[_VIOLATIONNAME]} ...',
                              raiseErrors=False) as progress:
 
@@ -434,7 +434,7 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
 
                 # iterator does the work
                 for mm in gen:
-                    progress.checkCancelled()
+                    progress.checkCancel()
                     if isinstance(mm, int):
                         progress.setValue(mm)
 
