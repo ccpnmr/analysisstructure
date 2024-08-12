@@ -5,8 +5,9 @@ AnalysisStructure Gui
 # Licence, Reference and Credits
 #=========================================================================================
 __copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
-__credits__ = ("Ed Brooksbank, Joanna Fox, Morgan Hayward, Victoria A Higman, Luca Mureddu",
-               "Eliza Płoskoń, Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
+__credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
+               "Timothy J Ragan, Brian O Smith, Daniel Thompson",
+               "Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
@@ -15,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2024-02-20 13:09:55 +0000 (Tue, February 20, 2024) $"
-__version__ = "$Revision: 3.2.2 $"
+__dateModified__ = "$dateModified: 2024-08-12 14:36:37 +0100 (Mon, August 12, 2024) $"
+__version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -27,7 +28,7 @@ __date__ = "$Date: 2024-02-09 10:28:40 +0000 (Fri, Feb 09, 2024) $"
 #=========================================================================================
 
 from ccpn.AnalysisAssign.gui.Gui import AnalysisAssignGui
-from ccpn.ui.gui.Menus import MACRO_MENU
+from ccpn.ui.gui.Menus import MACRO_MENU, Menu, Action, Section, Separator
 from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.util.Logging import getLogger
 from ccpn.util.decorators import logCommand
@@ -43,30 +44,30 @@ class AnalysisStructureGui(AnalysisAssignGui):
         menuDefs = super()._getMenuDefs()
 
         app = self.application
-        menuDef = ('Structure', [
+        menuDef = Menu('Structure',
             # ("Load PDB", self.loadPDB, [('shortcut', 'lp')]),
             # ("Load NEF", self.loadNEF, [('shortcut', 'ln')]),
 
-            ("Match to Molecule", app.matchToMolecule, [('shortcut', 'mo'), ('enabled', False)]),
-            ("Chain(s) from Structure", app.chainsFromStructure, [('shortcut', 'cs'), ('enabled', False)]),
-            (),
-            ("Find Consensus...", app.findConsensus, [('shortcut', 'fc'), ('enabled', False)]),
-            ("Superpose", app.superpose, [('shortcut', 'su'), ('enabled', False)]),
-            (),
-            ("Validate Restraints", app.validateRestraints, [('shortcut', 'vr'), ('enabled', False)]),
-            (),
-            ("Submit to wwPDB", app.submitToWWPDB, [('shortcut', 'sw'), ('enabled', False)]),
-            (),
-            ("Restricted Peak Pick", self._restrictedPeakPickCallback, [('enabled', True)]),
-            ("Remove Diagonal Peaks", self._removeDiagonalPeaksCallback, [('enabled', True)]),
-            (),
-            ("Set up XPLOR_NIH Structure Calculation", self._setupXPLORCalculationCallback, [('enabled', True)]),
-            ("Process XPLOR_NIH Calculation Results", self._processXPLORCalculationCallback, [('enabled', True)]),
-            ("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, [('enabled', True)]),
-            (),
-            ("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, [('enabled', True)]),
-            ("Import wwPDB Validation Report", self._importWWPDBValidationCallback, [('enabled', False)]),
-            ])
+            Action("Match to Molecule", app.matchToMolecule, shortcut='mo', enabled=False),
+            Action("Chain(s) from Structure", app.chainsFromStructure, shortcut='cs', enabled=False),
+            Separator(),
+            Action("Find Consensus...", app.findConsensus, shortcut='fc', enabled=False),
+            Action("Superpose", app.superpose, shortcut='su', enabled=False),
+            Separator(),
+            Action("Validate Restraints", app.validateRestraints, shortcut='vr', enabled=False),
+            Separator(),
+            Action("Submit to wwPDB", app.submitToWWPDB, shortcut='sw', enabled=False),
+            Separator(),
+            Action("Restricted Peak Pick", self._restrictedPeakPickCallback, enabled=True),
+            Action("Remove Diagonal Peaks", self._removeDiagonalPeaksCallback, enabled=True),
+            Separator(),
+            Action("Set up XPLOR_NIH Structure Calculation", self._setupXPLORCalculationCallback, enabled=True),
+            Action("Process XPLOR_NIH Calculation Results", self._processXPLORCalculationCallback, enabled=True),
+            Action("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, enabled=True),
+            Separator(),
+            Action("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, enabled=True),
+            Action("Import wwPDB Validation Report", self._importWWPDBValidationCallback, enabled=True),
+        )
 
         # put it before the MACRO_MENU
         menuDefs.insertBefore([MACRO_MENU], menuDef=menuDef)
