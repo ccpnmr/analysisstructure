@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2024-08-12 14:36:37 +0100 (Mon, August 12, 2024) $"
+__dateModified__ = "$dateModified: 2024-08-12 15:38:21 +0100 (Mon, August 12, 2024) $"
 __version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
@@ -48,15 +48,15 @@ class AnalysisStructureGui(AnalysisAssignGui):
             # ("Load PDB", self.loadPDB, [('shortcut', 'lp')]),
             # ("Load NEF", self.loadNEF, [('shortcut', 'ln')]),
 
-            Action("Match to Molecule", app.matchToMolecule, shortcut='mo', enabled=False),
-            Action("Chain(s) from Structure", app.chainsFromStructure, shortcut='cs', enabled=False),
+            Action("Match to Molecule", self._matchToMoleculeCallback, shortcut='mo', enabled=False),
+            Action("Chain(s) from Structure", self._chainsFromStructureCallback, shortcut='cs', enabled=False),
             Separator(),
-            Action("Find Consensus...", app.findConsensus, shortcut='fc', enabled=False),
-            Action("Superpose", app.superpose, shortcut='su', enabled=False),
+            Action("Find Consensus...", self._findConsensusCallback, shortcut='fc', enabled=False),
+            Action("Superpose", self._superposeCallback, shortcut='su', enabled=False),
             Separator(),
-            Action("Validate Restraints", app.validateRestraints, shortcut='vr', enabled=False),
+            Action("Validate Restraints", self._validateRestraintsCallback, shortcut='vr', enabled=False),
             Separator(),
-            Action("Submit to wwPDB", app.submitToWWPDB, shortcut='sw', enabled=False),
+            Action("Submit to wwPDB", self._submitToWWPDBCallback, shortcut='sw', enabled=False),
             Separator(),
             Action("Restricted Peak Pick", self._restrictedPeakPickCallback, enabled=True),
             Action("Remove Diagonal Peaks", self._removeDiagonalPeaksCallback, enabled=True),
@@ -118,3 +118,22 @@ class AnalysisStructureGui(AnalysisAssignGui):
         from ccpn.AnalysisStructure.gui.importWWPDBdataPopup import ImportWWPDBdataPopup
         popup = ImportWWPDBdataPopup(parent=self.mainWindow, mainWindow=self.mainWindow)
         popup.exec()
+
+
+    def _matchToMoleculeCallback(self):
+        pass
+
+    def _chainsFromStructureCallback(self):
+        pass
+
+    def _findConsensusCallback(self):
+        pass
+
+    def _superposeCallback(self):
+        pass
+
+    def _validateRestraintsCallback(self):
+        pass
+
+    def _submitToWWPDBCallback(self):
+        pass

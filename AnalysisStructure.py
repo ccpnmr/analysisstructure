@@ -5,8 +5,9 @@ AnalysisStructure Program
 # Licence, Reference and Credits
 #=========================================================================================
 __copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
-__credits__ = ("Ed Brooksbank, Joanna Fox, Morgan Hayward, Victoria A Higman, Luca Mureddu",
-               "Eliza Płoskoń, Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
+__credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
+               "Timothy J Ragan, Brian O Smith, Daniel Thompson",
+               "Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
@@ -15,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2024-02-09 12:14:29 +0000 (Fri, February 09, 2024) $"
-__version__ = "$Revision: 3.2.2 $"
+__dateModified__ = "$dateModified: 2024-08-12 15:38:21 +0100 (Mon, August 12, 2024) $"
+__version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -79,24 +80,26 @@ class Structure(Assign):
     #         ("Import wwPDB Validation Report", self._importWWPDBValidationCallback, [('enabled', False)]),
     #         ])
     #     self._addApplicationMenuSpec(menuSpec)
+    #
 
-    def matchToMolecule(self):
-        pass
-
-    def chainsFromStructure(self):
-        pass
-
-    def findConsensus(self):
-        pass
-
-    def superpose(self):
-        pass
-
-    def validateRestraints(self):
-        pass
-
-    def submitToWWPDB(self):
-        pass
+    # GWV 12/08/24: now in Gui
+    # def matchToMolecule(self):
+    #     pass
+    #
+    # def chainsFromStructure(self):
+    #     pass
+    #
+    # def findConsensus(self):
+    #     pass
+    #
+    # def superpose(self):
+    #     pass
+    #
+    # def validateRestraints(self):
+    #     pass
+    #
+    # def submitToWWPDB(self):
+    #     pass
 
     # GWV 9/2/24:now in Gui.py
     # def _restrictedPeakPickCallback(self):
