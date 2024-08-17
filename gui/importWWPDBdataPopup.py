@@ -418,7 +418,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
     title = 'Import wwPDB data (Alpha)'
 
-    def __init__(self, parent=None, mainWindow=None, title=title, **kwds):
+    def __init__(self, parent=None, mainWindow=None, title=title, xmlPath=None, **kwds):
+        """
+        :param parent: parent window
+        :param mainWindow: MainWindow instance
+        :param title: title for the popup
+        :param xmlPath: initial path to xml-file (guessed from project if None)
+        :param kwds: options keyword arguments (GWV: which?)
+        """
         super().__init__(parent, setLayout=True, windowTitle=title,
                          size=(500, 10), minimumSize=None, **kwds)
 
@@ -433,6 +440,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             self.application = None
             self.current = None
             self.project = None
+
+        self._xmlPath = xmlPath
 
         self._createWidgets()
 
@@ -449,6 +458,12 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         self._postInit()
         # self._okButton = self.dialogButtons.button(self.OKBUTTON)
 
+    @property
+    def _hasStructureData(self) -> bool:
+        """:return True if project has StructureData
+        """
+        return len(self.project.structureData) > 0
+
     def _createWidgets(self):
 
         _height = 30
@@ -460,7 +475,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         row += 1
         pathFrame = Frame(parent=self.mainWidget, setLayout=True, grid=(0, 0), gridSpan=(1, 5))
         self.pathLabel = Label(pathFrame, text="Path to wwPDB XML report", grid=(row, 0), hAlign='left')
-        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1, 1), vAlign='t')
+        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1, 1), vAlign='t',
+                                 withSuffix='.xml', callback=self._updateCallback)
         self.pathData.setMinimumWidth(400)
         self.pathDataButton = Button(pathFrame, grid=(0, 2), callback=self._getPathFromDialog,
                                      icon='icons/directory', hPolicy='fixed')
@@ -483,40 +499,34 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             grid=(row, _col2 + 1), gridSpan=(1, 1), minimumWidths=(0, 400),
             showSelectName=True,
             sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
+            callback=self._updateCallback
         )
 
         row += 1
         self.checkLabel = Label(self.mainWidget, text="Import violated Restraints", grid=(row, 0), hAlign='right')
         self.checkBox = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                           callback=self._updateCallback)
-
-        # row += 1
         Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
         self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violated', grid=(row, _col2 + 1),
-                                          textAlignment='left')
+                                          textAlignment='left', editable=self._hasStructureData)
         self.violName.setMinimumWidth(100)
 
         row += 1
         self.checkLabel1 = Label(self.mainWidget, text="Import Ramachandran", grid=(row, 0), hAlign='right')
         self.checkBox1 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                            callback=self._updateCallback)
-
-        # row += 1
         Label(self.mainWidget, text="---> DataTable", grid=(row, _col2), hAlign='right')
         self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row, _col2 + 1),
-                                          textAlignment='left')
+                                          textAlignment='left', editable=self._hasStructureData)
         self.ramaName.setMinimumWidth(100)
 
         row += 1
         self.checkLabel2 = Label(self.mainWidget, text="Import Rotameric Data", grid=(row, 0), hAlign='right')
         self.checkBox2 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                            callback=self._updateCallback)
-
-
-        # row += 1
         Label(self.mainWidget, text="---> DataTable", grid=(row, _col2), hAlign='right')
         self.rotaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Rotameric', grid=(row, _col2 + 1),
-                                          textAlignment='left')
+                                          textAlignment='left', editable=self._hasStructureData)
         self.rotaName.setMinimumWidth(100)
 
         # row += 1
@@ -525,11 +535,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         #                             hPolicy='expanding')
         # self.importButton.setFixedHeight(_height)
 
-        # Try to set a sensible initial path
-        _path = self.project.application.dataPath
-        _runs = [str(p) for p in _path.glob('*/*/*.xml') if p.is_file()]
-        if len(_runs) > 0:
-            self.pathData.setText(str(_runs[0]))
+        if self._xmlPath is not None:
+            self.pathData.setText(self._xmlPath)
+        else:
+            # Try to set a sensible initial path
+            _path = self.project.application.dataPath
+            _runs = [str(p) for p in _path.glob('*/*/*.xml') if p.is_file()]
+            if len(_runs) > 0:
+                self.pathData.setText(str(_runs[0]))
 
         self._updateCallback()
 
@@ -546,10 +559,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         if (path := dialog.selectedFile()) is not None:
             self.pathData.setText(str(path))
 
-    def _updateCallback(self):
-        """Update the entry boxes"""
-        self.ramaName.setEnabled(self.checkBox1.get())
-        self.violName.setEnabled(self.checkBox.get())
+    def _updateCallback(self, callbackDict={}):
+        """Check if the entry boxes should be enabled
+        """
+        _hasPath = self.pathData.isValid
+        _hasSelection = (self.structureDataWidget.getSelectedObject() is not None)
+        self.ramaName.setEnabled(_hasPath and self.checkBox1.get() and _hasSelection)
+        self.violName.setEnabled(_hasPath and self.checkBox.get() and _hasSelection)
+        self.rotaName.setEnabled(_hasPath and self.checkBox2.get() and _hasSelection)
 
     def _importData(self):
 
