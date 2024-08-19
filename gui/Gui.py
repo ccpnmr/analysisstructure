@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2024-08-17 11:54:48 +0100 (Sat, August 17, 2024) $"
+__dateModified__ = "$dateModified: 2024-08-19 14:19:22 +0100 (Mon, August 19, 2024) $"
 __version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
@@ -28,10 +28,7 @@ __date__ = "$Date: 2024-02-09 10:28:40 +0000 (Fri, Feb 09, 2024) $"
 #=========================================================================================
 
 from ccpn.AnalysisAssign.gui.Gui import AnalysisAssignGui
-from ccpn.ui.gui.Menus import MACRO_MENU, Menu, Action, Section, Separator
-from ccpn.ui.gui.widgets import MessageDialog
-from ccpn.util.Logging import getLogger
-from ccpn.util.decorators import logCommand
+from ccpn.ui.gui.menus.Menus import MACRO_MENU, Menu, Action, Separator
 
 
 class AnalysisStructureGui(AnalysisAssignGui):
