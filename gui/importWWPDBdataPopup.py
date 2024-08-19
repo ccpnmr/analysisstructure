@@ -61,24 +61,9 @@ _ntDefs = getNTdbDefs()
 
 if applicationVersion == '3.1.0':
     ccpnVersion310 = True
+
 else:
     ccpnVersion310 = False
-
-
-# application = getApplication()
-
-
-# if application:
-#     # Path for Xplor NIH executable. Those calculations are
-#     # Local Mac:
-#     #xplorPath='/Users/eliza/Projects/xplor-nih-3.2/bin/xplor'
-#     xplorPath = application.preferences.externalPrograms.get('xplor')
-#
-#     # This is an example folder from Xplor NIH distribution with scripts necessary for running calculations
-#     pathToXplorBinary = application.preferences.externalPrograms.get('xplor')
-#     xplorRootDirectory = os.path.dirname(os.path.dirname(pathToXplorBinary))
-#     pathToens2pdb = os.path.join(xplorRootDirectory, 'bin','ens2pdb')
-
 
     def _getNefName(self, aDef=None):
         """Construct the nefName from aDef.name; account for the different possibilities
@@ -120,10 +105,15 @@ else:
         # (try to) get the NTdb definition for this residue, atom
         ntDef = _ntDefs.getDef((residueType, atomName))
 
+
 class PDBreportReader():
-    def __init__(self, reportXML, project):
-        self.report = reportXML
-        self.xtree = et.parse(self.report)
+    """PDB-report XMK-parser
+    """
+
+    def __init__(self, path, project):
+
+        with path.open() as fp:
+            self.xtree = et.parse(fp)
         self.xroot = self.xtree.getroot()
         self.project = project
 
@@ -202,7 +192,7 @@ class PDBreportReader():
                             'icode_1', 'icode_2', 'resnum_1', 'resnum_2']
 
         viol_restr_table1 = viol_restr_table1.drop(columns=columnsToDrop, axis=1)
-        print(viol_restr_table1.head())
+        # print(viol_restr_table1.head())
 
         viol_restr_table1['violation'] = pd.to_numeric(viol_restr_table1['violation'], errors='coerce')
 
@@ -223,7 +213,7 @@ class PDBreportReader():
         groupByPDBviolTable = viol_restr_table2.groupby(
             ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'atom_1',
              'resname_2', 'seq_2', 'atom_2', 'model', 'violation','chain_1','chain_2'], ).count().reset_index()
-        print(groupByPDBviolTable.head())
+        # print(groupByPDBviolTable.head())
 
         rtableSerials = [str(r.serial) for r in structureDataPID.restraintTables]
 
@@ -264,7 +254,7 @@ class PDBreportReader():
 
         viol_restr_table1 = viol_restr_table1.rename(columns=columnNameDict)
         groupByPDBviolTable=groupByPDBviolTable.rename(columns=columnNameDict)
-        print(groupByPDBviolTable.head())
+        # print(groupByPDBviolTable.head())
         return viol_restr_table1, groupByPDBviolTable
 
     def getSimpleViolationTable(self):
@@ -576,6 +566,12 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                 MessageDialog.showWarning('', 'Set the path to wwPDB XML report')
                 return
 
+            xmlPath = aPath(xml_file)
+            if not xmlPath.exists():
+                MessageDialog.showWarning('', f'{xmlPath} does not exist')
+                return
+
+
             if (structureData := self.structureDataWidget.getSelectedObject()) is None:
                 MessageDialog.showWarning('', 'Select a StructureData instance first')
                 return
@@ -585,7 +581,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             with undoBlockWithoutSideBar():
                 with notificationEchoBlocking():
 
-                    pdbReport = PDBreportReader(xml_file, self.project)
+                    pdbReport = PDBreportReader(xmlPath, self.project)
 
                     if self.checkBox.isChecked():
                         _dataA, _grpDataA = pdbReport.getViolationTable(structureData)
@@ -598,19 +594,19 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                             structureData.newViolationTable(name=dfName, data=filtered_df,
                                                             comment='violated restraints from PDB')
 
-                        # Grouped table generator
-                        for uniqueRestID in unique_rest_ids:
-                            filtered_df = _grpDataA[_grpDataA['rlist_id'] == uniqueRestID]
-                            dfName = self.violName.text() + '_restraintList' + str(uniqueRestID)
-                            structureData.newViolationTable(name=dfName+'_Grouped', data=filtered_df,
-                                                        comment='Group violated restraints from PDB')
+                        # # Grouped table generator
+                        # for uniqueRestID in unique_rest_ids:
+                        #     filtered_df = _grpDataA[_grpDataA['rlist_id'] == uniqueRestID]
+                        #     dfName = self.violName.text() + '_restraintList' + str(uniqueRestID)
+                        #     structureData.newViolationTable(name=dfName+'_Grouped', data=filtered_df,
+                        #                                 comment='Group violated restraints from PDB')
 
                     if self.checkBox1.isChecked():
                         _data1 = pdbReport.getRamachandranTable()
-                        _data2 = pdbReport.getSimpleRamachandranTable()
-
                         self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
-                        self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
+
+                        # _data2 = pdbReport.getSimpleRamachandranTable()
+                        # self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
 
 
                     if self.checkBox2.isChecked():
