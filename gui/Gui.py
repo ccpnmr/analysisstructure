@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2024-08-19 15:19:59 +0100 (Mon, August 19, 2024) $"
+__dateModified__ = "$dateModified: 2024-09-11 15:57:17 +0100 (Wed, September 11, 2024) $"
 __version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
@@ -28,7 +28,10 @@ __date__ = "$Date: 2024-02-09 10:28:40 +0000 (Fri, Feb 09, 2024) $"
 #=========================================================================================
 
 from ccpn.AnalysisAssign.gui.Gui import AnalysisAssignGui
-from ccpn.ui.gui.menus.MenuDefs import MACRO_MENU, Menu, Action, Separator
+from ccpn.ui.gui.menus.MenuDefs import MACRO_MENU
+from ccpn.ui.gui.menus._MenuItems import Menu, Action, Separator
+
+from ccpn.util.decorators import logCommand
 
 
 class AnalysisStructureGui(AnalysisAssignGui):
@@ -40,36 +43,60 @@ class AnalysisStructureGui(AnalysisAssignGui):
         """
         menuDefs = super()._getMenuDefs()
 
-        app = self.application
-        menuDef = Menu('Structure',
-            # ("Load PDB", self.loadPDB, [('shortcut', 'lp')]),
-            # ("Load NEF", self.loadNEF, [('shortcut', 'ln')]),
+        menuDef = \
+    Menu('Structure',
+        # ("Load PDB", self.loadPDB, [('shortcut', 'lp')]),
+        # ("Load NEF", self.loadNEF, [('shortcut', 'ln')]),
 
-            Action("Match to Molecule", self._matchToMoleculeCallback, shortcut='mo', enabled=False),
-            Action("Chain(s) from Structure", self._chainsFromStructureCallback, shortcut='cs', enabled=False),
-            Separator(),
-            Action("Find Consensus...", self._findConsensusCallback, shortcut='fc', enabled=False),
-            Action("Superpose", self._superposeCallback, shortcut='su', enabled=False),
-            Separator(),
-            Action("Validate Restraints", self._validateRestraintsCallback, shortcut='vr', enabled=False),
-            Separator(),
-            Action("Submit to wwPDB", self._submitToWWPDBCallback, shortcut='sw', enabled=False),
-            Separator(),
-            Action("Restricted Peak Pick", self._restrictedPeakPickCallback, enabled=True),
-            Action("Remove Diagonal Peaks", self._removeDiagonalPeaksCallback, enabled=True),
-            Separator(),
-            Action("Set up XPLOR_NIH Structure Calculation", self._setupXPLORCalculationCallback, enabled=True),
-            Action("Process XPLOR_NIH Calculation Results", self._processXPLORCalculationCallback, enabled=True),
-            Action("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, enabled=True),
-            Separator(),
-            Action("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, enabled=True),
-            Action("Import wwPDB Validation Report", self._importWWPDBValidationCallback, enabled=True),
-        )
+        Action("Match to Molecule", self._matchToMoleculeCallback, shortcut='mo', enabled=False),
+        Action("Chain(s) from Structure", self._chainsFromStructureCallback, shortcut='cs', enabled=False),
+
+        Separator(),
+        Action("Find Consensus...", self._findConsensusCallback, shortcut='fc', enabled=False),
+        Action("Superpose", self._superposeCallback, shortcut='su', enabled=False),
+
+        Separator(),
+        Action("Restraint Analysis Inspector", self._showRestraintAnalysisInspectorCallback, shortcut='at'),
+        Action("Validate Restraints", self._validateRestraintsCallback, shortcut='vr', enabled=False),
+
+        Separator(),
+        Action("Restricted Peak Pick", self._restrictedPeakPickCallback, enabled=True),
+        Action("Remove Diagonal Peaks", self._removeDiagonalPeaksCallback, enabled=True),
+
+        Separator(),
+        Action("Set up XPLOR_NIH Structure Calculation", self._setupXPLORCalculationCallback, enabled=True),
+        Action("Process XPLOR_NIH Calculation Results", self._processXPLORCalculationCallback, enabled=True),
+        Action("Split Accepted and Rejected Peaks", self._splitAcceptedRejectedPeaksCallback, enabled=True),
+
+        Separator(),
+        Action("Create Restraint Analysis Results", self._createRestraintAnalysisResultsCallback, enabled=True),
+        Action("Submit to wwPDB", self._submitToWWPDBCallback, shortcut='sw', enabled=False),
+        Action("Import wwPDB Validation Report", self._importWWPDBValidationCallback, enabled=True),
+
+    )  # end Menu Structure
 
         # put it before the MACRO_MENU
         menuDefs.insertBefore([MACRO_MENU], menuDef=menuDef)
 
         return menuDefs
+
+    def _showRestraintAnalysisInspectorCallback(self):
+        """Callback for showing the RestrainAnalysis inspector
+        """
+        self.showRestraintAnalysisInspector()
+
+    @logCommand('ui.')
+    def showRestraintAnalysisInspector(self, position: str = 'bottom', relativeTo=None, peakList=None):
+        """Show the RestraintAnalysis Inspector.
+        :param position: relative position where to place the module (e.g. 'top', bottom', 'left', 'right')
+        :param relativeTo: module relative to which position is applied.
+        :param peakList: optional PeakList to populate the module
+        """
+        from ccpn.ui.gui.modules.RestraintAnalysisTable import RestraintAnalysisTableModule
+        _module = self._showModule(RestraintAnalysisTableModule, position=position, relativeTo=relativeTo)
+        if peakList:
+            _module.selectPeakList(peakList)
+        return _module
 
     def _restrictedPeakPickCallback(self):
         from ccpn.ui.gui.widgets.MessageDialog import showWarning
