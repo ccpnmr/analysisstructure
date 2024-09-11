@@ -346,8 +346,10 @@ class RestraintAnalysisPopup(CcpnDialogMainWidget):
         self.setCloseButton(callback=self.reject, tipText='Close dialog')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
 
+    def _postInit(self):
         # initialise the buttons and dialog size
-        self._postInit()
+        super()._postInit()
+
         self._createCloseButton = self.dialogButtons.button(self.OKBUTTON)
         self._createButton = self.dialogButtons.button(self.APPLYBUTTON)
         self._closeButton = self.dialogButtons.button(self.CLOSEBUTTON)
