@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-07-04 18:51:58 +0100 (Thu, July 04, 2024) $"
-__version__ = "$Revision: 3.2.5 $"
+__dateModified__ = "$dateModified: 2024-09-16 15:51:32 +0100 (Mon, September 16, 2024) $"
+__version__ = "$Revision: 3.2.7 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -245,7 +245,7 @@ class RestraintAnalysisWidget(ScrollableFrame):
             _validator.nameFromLineEdit = lambda value: f'{resTable.name if resTable else ""}_{value}'
 
             self._outputName.entry.setValidator(_validator)
-            self._outputName.entry.validator().resetCheck()
+            _validator.resetCheck()
             self._updateLabel()
             self.buttonFeedback.emit(False)
 
