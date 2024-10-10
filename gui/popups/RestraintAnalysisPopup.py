@@ -16,7 +16,7 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-07-04 18:51:58 +0100 (Thu, July 04, 2024) $"
+__dateModified__ = "$dateModified: 2024-10-10 16:27:49 +0100 (Thu, October 10, 2024) $"
 __version__ = "$Revision: 3.2.5 $"
 #=========================================================================================
 # Created
@@ -235,20 +235,26 @@ class RestraintAnalysisWidget(ScrollableFrame):
         """Handle the callback from the restraintTable selection
         """
         if self.project and (resTable := self.project.getByPid(pid)):
+            # add all violation tables to the pulldown
             _texts = ['> Select <'] + [vt.pid for vt in self.project.violationTables
                                        if not (deleted and vt in deleted) and
-                                       vt.getMetadata(_RESTRAINTTABLE) == pid and
                                        vt.getMetadata(_VIOLATIONRESULT) is not True]
             self._vTable.modifyTexts(texts=_texts)
+            # colour texts on linkage to current restraint-table
+            self._setPulldownColours(self._vTable.pulldownList,
+                                     [vt.pid for vt in self.project.violationTables
+                                      if not (deleted and vt in deleted) and
+                                      vt.getMetadata(_RESTRAINTTABLE) == pid and
+                                      vt.getMetadata(_VIOLATIONRESULT) is not True])
 
-            # set validator to check names in the parent structureData
+            # set validator to check names in the parent structureData, bit of a hack
             _validator = LineEditValidatorCoreObjectMergeName(parent=self._outputName.entry,
                                                               target=resTable.structureData, klass=ViolationTable,
                                                               allowSpace=False, allowEmpty=False, warnRename=True)
             _validator.nameFromLineEdit = lambda value: f'{resTable.name if resTable else ""}_{value}'
-
             self._outputName.entry.setValidator(_validator)
-            self._outputName.entry.validator().resetCheck()
+
+            _validator.resetCheck()
             self._updateLabel()
             self.buttonFeedback.emit(False)
 
@@ -301,7 +307,6 @@ class RestraintAnalysisWidget(ScrollableFrame):
             # Acceptable/Intermediate allowed
             showWarning(_title, f'Output violationTable name contains bad characters, or name already exists.\n\n'
                                 f'Check the existing violationTables in structureData {_rTable.structureData}')
-
         else:
             # create the data
             return {_RESTRAINTTABLE: _rTable,
@@ -309,6 +314,20 @@ class RestraintAnalysisWidget(ScrollableFrame):
                     _RUNNAME       : self._restraintName(_rTable, _runName),
                     _VIOLATIONNAME : _runLabel
                     }
+
+    @staticmethod
+    def _setPulldownColours(combo, pids, color=None):
+        """Colour the pulldown items if they belong to the supplied list
+        """
+        color = color or QtGui.QColor('dodgerblue')
+        model = combo.model()
+        _inds = [ii for ii, val in enumerate(combo.texts) if val in pids]
+        for ind in range(len(combo.texts)):
+            itm = model.item(ind)
+            if ind in _inds:
+                itm.setData(color, QtCore.Qt.ForegroundRole)
+        # update the pulldown to match the selected item
+        combo.update()
 
 
 #=========================================================================================
