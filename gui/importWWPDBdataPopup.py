@@ -61,24 +61,9 @@ _ntDefs = getNTdbDefs()
 
 if applicationVersion == '3.1.0':
     ccpnVersion310 = True
+
 else:
     ccpnVersion310 = False
-
-
-# application = getApplication()
-
-
-# if application:
-#     # Path for Xplor NIH executable. Those calculations are
-#     # Local Mac:
-#     #xplorPath='/Users/eliza/Projects/xplor-nih-3.2/bin/xplor'
-#     xplorPath = application.preferences.externalPrograms.get('xplor')
-#
-#     # This is an example folder from Xplor NIH distribution with scripts necessary for running calculations
-#     pathToXplorBinary = application.preferences.externalPrograms.get('xplor')
-#     xplorRootDirectory = os.path.dirname(os.path.dirname(pathToXplorBinary))
-#     pathToens2pdb = os.path.join(xplorRootDirectory, 'bin','ens2pdb')
-
 
     def _getNefName(self, aDef=None):
         """Construct the nefName from aDef.name; account for the different possibilities
@@ -120,10 +105,15 @@ else:
         # (try to) get the NTdb definition for this residue, atom
         ntDef = _ntDefs.getDef((residueType, atomName))
 
+
 class PDBreportReader():
-    def __init__(self, reportXML, project):
-        self.report = reportXML
-        self.xtree = et.parse(self.report)
+    """PDB-report XMK-parser
+    """
+
+    def __init__(self, path, project):
+
+        with path.open() as fp:
+            self.xtree = et.parse(fp)
         self.xroot = self.xtree.getroot()
         self.project = project
 
@@ -202,7 +192,7 @@ class PDBreportReader():
                             'icode_1', 'icode_2', 'resnum_1', 'resnum_2']
 
         viol_restr_table1 = viol_restr_table1.drop(columns=columnsToDrop, axis=1)
-        print(viol_restr_table1.head())
+        # print(viol_restr_table1.head())
 
         viol_restr_table1['violation'] = pd.to_numeric(viol_restr_table1['violation'], errors='coerce')
 
@@ -223,7 +213,7 @@ class PDBreportReader():
         groupByPDBviolTable = viol_restr_table2.groupby(
             ['rlist_id', 'rest_id', 'resname_1', 'seq_1', 'atom_1',
              'resname_2', 'seq_2', 'atom_2', 'model', 'violation','chain_1','chain_2'], ).count().reset_index()
-        print(groupByPDBviolTable.head())
+        # print(groupByPDBviolTable.head())
 
         rtableSerials = [str(r.serial) for r in structureDataPID.restraintTables]
 
@@ -264,7 +254,7 @@ class PDBreportReader():
 
         viol_restr_table1 = viol_restr_table1.rename(columns=columnNameDict)
         groupByPDBviolTable=groupByPDBviolTable.rename(columns=columnNameDict)
-        print(groupByPDBviolTable.head())
+        # print(groupByPDBviolTable.head())
         return viol_restr_table1, groupByPDBviolTable
 
     def getSimpleViolationTable(self):
@@ -418,7 +408,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
     title = 'Import wwPDB data (Alpha)'
 
-    def __init__(self, parent=None, mainWindow=None, title=title, **kwds):
+    def __init__(self, parent=None, mainWindow=None, title=title, xmlPath=None, **kwds):
+        """
+        :param parent: parent window
+        :param mainWindow: MainWindow instance
+        :param title: title for the popup
+        :param xmlPath: initial path to xml-file (guessed from project if None)
+        :param kwds: options keyword arguments (GWV: which?)
+        """
         super().__init__(parent, setLayout=True, windowTitle=title,
                          size=(500, 10), minimumSize=None, **kwds)
 
@@ -434,6 +431,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             self.current = None
             self.project = None
 
+        self._xmlPath = xmlPath
+
         self._createWidgets()
 
         # enable the buttons
@@ -444,6 +443,12 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
 
         self.setCloseButton(callback=self.reject, tipText='Close')
         self.setDefaultButton(CcpnDialogMainWidget.CLOSEBUTTON)
+
+    @property
+    def _hasStructureData(self) -> bool:
+        """:return True if project has StructureData
+        """
+        return len(self.project.structureData) > 0
 
     def _createWidgets(self):
 
@@ -456,7 +461,8 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         row += 1
         pathFrame = Frame(parent=self.mainWidget, setLayout=True, grid=(0, 0), gridSpan=(1, 5))
         self.pathLabel = Label(pathFrame, text="Path to wwPDB XML report", grid=(row, 0), hAlign='left')
-        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1, 1), vAlign='t')
+        self.pathData = PathEdit(pathFrame, grid=(0, 1), gridSpan=(1, 1), vAlign='t',
+                                 withSuffix='.xml', callback=self._updateCallback)
         self.pathData.setMinimumWidth(400)
         self.pathDataButton = Button(pathFrame, grid=(0, 2), callback=self._getPathFromDialog,
                                      icon='icons/directory', hPolicy='fixed')
@@ -479,40 +485,34 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             grid=(row, _col2 + 1), gridSpan=(1, 1), minimumWidths=(0, 400),
             showSelectName=True,
             sizeAdjustPolicy=QtWidgets.QComboBox.AdjustToContents,
+            callback=self._updateCallback
         )
 
         row += 1
         self.checkLabel = Label(self.mainWidget, text="Import violated Restraints", grid=(row, 0), hAlign='right')
         self.checkBox = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                           callback=self._updateCallback)
-
-        # row += 1
         Label(self.mainWidget, text="---> ViolationTable", grid=(row, _col2), hAlign='right')
         self.violName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_violated', grid=(row, _col2 + 1),
-                                          textAlignment='left')
+                                          textAlignment='left', editable=self._hasStructureData)
         self.violName.setMinimumWidth(100)
 
         row += 1
         self.checkLabel1 = Label(self.mainWidget, text="Import Ramachandran", grid=(row, 0), hAlign='right')
         self.checkBox1 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                            callback=self._updateCallback)
-
-        # row += 1
         Label(self.mainWidget, text="---> DataTable", grid=(row, _col2), hAlign='right')
         self.ramaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Ramachandran', grid=(row, _col2 + 1),
-                                          textAlignment='left')
+                                          textAlignment='left', editable=self._hasStructureData)
         self.ramaName.setMinimumWidth(100)
 
         row += 1
         self.checkLabel2 = Label(self.mainWidget, text="Import Rotameric Data", grid=(row, 0), hAlign='right')
         self.checkBox2 = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True,
                                            callback=self._updateCallback)
-
-
-        # row += 1
         Label(self.mainWidget, text="---> DataTable", grid=(row, _col2), hAlign='right')
         self.rotaName = LineEdit.LineEdit(self.mainWidget, text='wwPDB_Rotameric', grid=(row, _col2 + 1),
-                                          textAlignment='left')
+                                          textAlignment='left', editable=self._hasStructureData)
         self.rotaName.setMinimumWidth(100)
 
         # row += 1
@@ -521,11 +521,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         #                             hPolicy='expanding')
         # self.importButton.setFixedHeight(_height)
 
-        # Try to set a sensible initial path
-        _path = self.project.application.dataPath
-        _runs = [str(p) for p in _path.glob('*/*/*.xml') if p.is_file()]
-        if len(_runs) > 0:
-            self.pathData.setText(str(_runs[0]))
+        if self._xmlPath is not None:
+            self.pathData.setText(self._xmlPath)
+        else:
+            # Try to set a sensible initial path
+            _path = self.project.application.dataPath
+            _runs = [str(p) for p in _path.glob('*/*/*.xml') if p.is_file()]
+            if len(_runs) > 0:
+                self.pathData.setText(str(_runs[0]))
 
         self._updateCallback()
 
@@ -542,10 +545,14 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
         if (path := dialog.selectedFile()) is not None:
             self.pathData.setText(str(path))
 
-    def _updateCallback(self):
-        """Update the entry boxes"""
-        self.ramaName.setEnabled(self.checkBox1.get())
-        self.violName.setEnabled(self.checkBox.get())
+    def _updateCallback(self, callbackDict={}):
+        """Check if the entry boxes should be enabled
+        """
+        _hasPath = self.pathData.isValid
+        _hasSelection = (self.structureDataWidget.getSelectedObject() is not None)
+        self.ramaName.setEnabled(_hasPath and self.checkBox1.get() and _hasSelection)
+        self.violName.setEnabled(_hasPath and self.checkBox.get() and _hasSelection)
+        self.rotaName.setEnabled(_hasPath and self.checkBox2.get() and _hasSelection)
 
     def _importData(self):
 
@@ -554,6 +561,12 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             if not xml_file:  # returned an empty string
                 MessageDialog.showWarning('', 'Set the path to wwPDB XML report')
                 return
+
+            xmlPath = aPath(xml_file)
+            if not xmlPath.exists():
+                MessageDialog.showWarning('', f'{xmlPath} does not exist')
+                return
+
 
             if (structureData := self.structureDataWidget.getSelectedObject()) is None:
                 MessageDialog.showWarning('', 'Select a StructureData instance first')
@@ -564,7 +577,7 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
             with undoBlockWithoutSideBar():
                 with notificationEchoBlocking():
 
-                    pdbReport = PDBreportReader(xml_file, self.project)
+                    pdbReport = PDBreportReader(xmlPath, self.project)
 
                     if self.checkBox.isChecked():
                         _dataA, _grpDataA = pdbReport.getViolationTable(structureData)
@@ -577,19 +590,19 @@ class ImportWWPDBdataPopup(CcpnDialogMainWidget):
                             structureData.newViolationTable(name=dfName, data=filtered_df,
                                                             comment='violated restraints from PDB')
 
-                        # Grouped table generator
-                        for uniqueRestID in unique_rest_ids:
-                            filtered_df = _grpDataA[_grpDataA['rlist_id'] == uniqueRestID]
-                            dfName = self.violName.text() + '_restraintList' + str(uniqueRestID)
-                            structureData.newViolationTable(name=dfName+'_Grouped', data=filtered_df,
-                                                        comment='Group violated restraints from PDB')
+                        # # Grouped table generator
+                        # for uniqueRestID in unique_rest_ids:
+                        #     filtered_df = _grpDataA[_grpDataA['rlist_id'] == uniqueRestID]
+                        #     dfName = self.violName.text() + '_restraintList' + str(uniqueRestID)
+                        #     structureData.newViolationTable(name=dfName+'_Grouped', data=filtered_df,
+                        #                                 comment='Group violated restraints from PDB')
 
                     if self.checkBox1.isChecked():
                         _data1 = pdbReport.getRamachandranTable()
-                        _data2 = pdbReport.getSimpleRamachandranTable()
-
                         self.project.newDataTable(name=self.ramaName.text(), data=_data1, comment='ramachandran data from PDB')
-                        self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
+
+                        # _data2 = pdbReport.getSimpleRamachandranTable()
+                        # self.project.newDataTable(name=self.ramaName.text()+'_short', data=_data2, comment='Simplified Ramachandran Data')
 
 
                     if self.checkBox2.isChecked():
