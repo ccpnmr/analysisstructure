@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-09-16 10:12:06 +0100 (Mon, September 16, 2024) $"
+__modifiedBy__ = "$modifiedBy: eliza $"
+__dateModified__ = "$dateModified: 2024-10-25 12:57:22 +0100 (Fri, October 25, 2024) $"
 __version__ = "$Revision: 3.2.7 $"
 #=========================================================================================
 # Created
@@ -39,6 +39,7 @@ from ccpn.ui.gui.popups.Dialog import CcpnDialogMainWidget
 from ccpn.ui.gui.widgets.ListWidget import ListWidgetPair
 from ccpn.ui.gui.widgets.Button import Button
 from ccpn.ui.gui.lib.GuiPath import PathEdit
+from ccpn.ui.gui.widgets.Frame import Frame
 from ccpn.ui.gui.widgets.Label import Label
 from ccpn.ui.gui.widgets import MessageDialog
 from ccpn.ui.gui.widgets import CheckBox
@@ -94,6 +95,31 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         _height = 30
         row = -1
 
+        row += 1
+
+        topFrame = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1, 2), setLayout=True)
+        Label(topFrame,
+              text='This setup is compatible with Xplor-NIH versions 3.5, 3.7, 3.7.0.1, 3.8 and 3.9.\n  '
+                   ,
+              grid=(0, 0), gridSpan=(1, 2), bold = True)
+
+        row += 1
+
+        topFrame = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1, 2), setLayout=True)
+        Label(topFrame,
+              text='With 2D spectra please use Xplor-NIH versions ≥ 3.8.\n  '
+                   '\nFor Apple M-series processor with 2D data we recommend using Xplor-NIH version 3.8.\n  ',
+              grid=(0, 0), gridSpan=(1, 2))
+
+        # row += 1
+        #
+        # topFrame = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1, 2), setLayout=True)
+        # Label(topFrame,
+        #       text='This setup is compatible with Xplor-NIH versions 3.5, 3.7, 3.7.0.1, 3.8 and 3.9.\n  '
+        #            '\nWith 2D spectra please use Xplor-NIH versions ≥ 3.8.\n  '
+        #            '\nFor Apple M-series processor with 2D data we recommend using Xplor-NIH version 3.8.\n  ',
+        #       grid=(0, 0), gridSpan=(1, 2), bold = True)
+
         # row += 1
         # self.pathLabel = Label(self.mainWidget, text="Xplor Run Directory", grid=(row, 0))
         # self.pathData = PathEdit(self.mainWidget, grid=(row, 1), vAlign='t', )
@@ -112,8 +138,8 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         self.runEntry = Entry.IntEntry(runFrame, grid=(0, 3))
         self.runEntry.set(1)
 
-        Label(runFrame, text="Use timestamp", grid=(row, 4), hAlign='right')
-        self.useTimeStamp = CheckBox.CheckBox(runFrame, grid=(row, 5), checked=True)
+        Label(runFrame, text="Use timestamp", grid=(0, 4), hAlign='right')
+        self.useTimeStamp = CheckBox.CheckBox(runFrame, grid=(0, 5), checked=True)
         self.useTimeStamp.setEnabled(True)
 
         #row += 1
@@ -158,7 +184,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         row += 1
         coreFrame = Frame(self.mainWidget, grid=(row, 0), gridSpan=(1,2), setLayout=True)
         self.checkLabel = Label(coreFrame, text="Use multicore CPU", grid=(row, 0), hAlign='right')
-        self.useParallel = CheckBox.CheckBox(coreFrame, grid=(row, 1))
+        self.useMulticore = CheckBox.CheckBox(coreFrame, grid=(row, 1))
 
         self.entryLabel = Label(coreFrame, text="Number of CPU Cores", grid=(row, 2), hAlign='right')
         self.numberOfCores = Entry.IntEntry(coreFrame, grid=(row, 3))
@@ -351,7 +377,7 @@ class SetupXplorStructureCalculationPopup(CcpnDialogMainWidget):
         myRun.chain = [self.project.getByPid(chn) for chn in chains]
         myRun.peakLists = [self.project.getByPid(pl) for pl in plsPids]
 
-        myRun.useParallel = self.useParallel.isChecked()
+        myRun.useMulticore = self.useMulticore.isChecked()
         myRun.numberOfCores = self.numberOfCores.get()
 
 

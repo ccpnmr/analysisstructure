@@ -7,9 +7,10 @@ IN_PROGRESS
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2023"
-__credits__ = ("Ed Brooksbank, Joanna Fox, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
-               "Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
+__credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
+               "Timothy J Ragan, Brian O Smith, Daniel Thompson",
+               "Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See http://www.ccpn.ac.uk/v3-software/downloads/license",
                )
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
@@ -19,9 +20,9 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
-__dateModified__ = "$dateModified: 2023-10-11 09:11:05 +0100 (Wed, October 11, 2023) $"
-__version__ = "$Revision: 3.2.0 $"
+__modifiedBy__ = "$modifiedBy: eliza $"
+__dateModified__ = "$dateModified: 2024-10-25 12:57:22 +0100 (Fri, October 25, 2024) $"
+__version__ = "$Revision: 3.2.7 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -40,7 +41,7 @@ from ccpn.core.lib.CoreTraits import V3Object
 from ccpn.util.Logging import getLogger
 from ccpn.util.Path import aPath, Path
 from ccpn.util.Time import timeStamp
-
+import os
 from ccpn.framework.Preferences import getPreferences, \
     XPLOR_NIH_PATH, TALOS_PATH, CYANA_PATH, ARIA_PATH
 
@@ -50,6 +51,8 @@ class RunManagerABC(CcpNmrJson):
     """
     Class that maintains structure calculation and save/restore functionality
     """
+
+
     _RUN_TYPE = None
 
     _JSON_FILE = 'runManager.json'
@@ -150,6 +153,7 @@ class RunManagerABC(CcpNmrJson):
         self.runId = runId
 
         self._project = project
+
 
         # assure directory for RUN_TYPE
         self._project.dataPath.fetchDir(self.runType)

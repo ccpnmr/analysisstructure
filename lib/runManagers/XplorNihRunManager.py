@@ -26,6 +26,7 @@ __version__ = "$Revision: 3.2.0 $"
 #=========================================================================================
 __author__ = "$Author: geertenv $"
 __date__ = "$Date: 2020-02-10 10:28:41 +0000 (Thu, February 10, 2022) $"
+
 #=========================================================================================
 # Start of code
 #=========================================================================================
@@ -38,7 +39,7 @@ import sys
 import pathlib
 import re
 
-from pynmrstar import Entry, Saveframe, Loop
+#from pynmrstar import Entry, Saveframe, Loop
 from datetime import datetime
 
 from distutils.dir_util import copy_tree
@@ -72,37 +73,42 @@ class XplorNihRunManager(RunManagerABC):
 
     # cleaning up and violation analysis
     nefViolationPath = CPath(default_value=None).tag(
-                                            info='The (relative) path of the violation file in Nef format'
-    )
+            info='The (relative) path of the violation file in Nef format'
+            )
 
     cleanupDone = Bool(default_value=False).tag(info='flag to indicate if cleanup has been done'
-    )
+                                                )
 
     violationDone = Bool(default_value=False).tag(info='flag to indicate if violation analysis has been done'
-    )
+                                                  )
 
     ensembleDone = Bool(default_value=False).tag(info='flag to indicate if ensemble has been generated'
-    )
+                                                 )
 
     # program-defs; these are not saved to json
     # "redirect" the RunManagerABC definitions
     _EXECUTABLE1 = XPLOR_NIH_PATH
-    _xplorPath = RunManagerABC._executable1     # just a better name
+    _xplorPath = RunManagerABC._executable1  # just a better name
 
     _EXECUTABLE2 = TALOS_PATH
-    _talosnPath = RunManagerABC._executable2     # just a better name
-
+    _talosnPath = RunManagerABC._executable2  # just a better name
 
     peakLists = TList(V3Object('PeakList'), default_value=[]).tag(
-                                    info='The list of peakList objects used in the structure calculation run'
-    )
+            info='The list of peakList objects used in the structure calculation run'
+            )
     chain = TList(V3Object('Chain'), default_value=[]).tag(
-                                    info='The list of chain object used in the structure calculation run'
-    )
+            info='The list of chain object used in the structure calculation run'
+            )
 
     chemicalShiftList = TList(V3Object('ChemicalShiftList'), default_value=[]).tag(
-                                    info='The list of chemicalShiftList object used in the structure calculation run'
-    )
+            info='The list of chemicalShiftList object used in the '
+                 'structure calculation run'
+            )
+
+    restraintList = V3ObjectList(default_value=[]).tag(
+            info='The list of restraintList object used in the '
+                 'structure calculation run'
+            )
 
     def __init__(self, project, **kwds):
         """
@@ -119,16 +125,51 @@ class XplorNihRunManager(RunManagerABC):
         self.appendRefine = False
         self.processFold = False
         self.processRefine = False
+        self._xplorVersion = None
+        self._xplorPath = None
 
+        # default path and version to the one set in the preferences.
+        _preferences = getPreferences()
+        if len(_preferences.get(XPLOR_NIH_PATH)) is not None:
+            self.set_xplorPath(_preferences.get(XPLOR_NIH_PATH))
 
-        #TODO: check for minimal xplor version
-        if self._xplorPath is not None and self._xplorPath.exists() and not self._xplorFilesDirectory.exists():
-            getLogger().warning('xplor_nih Nef files directory not found at "%s"' % self._xplorFilesDirectory)
+    def set_xplorPath(self, newPath, version=None):
+
+        """
+        Set the _xplorPath and update _xplorVersion.
+        """
+        self._xplorPath = newPath
+        if version == None:
+            self.get_xplorVersion()
+        else:
+            self._xplorVersion = float(version)
+        #print(f"New xplorPath set: {self._xplorPath}")
+
+    def get_xplorVersion(self):
+        # Update version based on the new path
+        if self._xplorPath is not None:
+            if "3.5" in str(self._xplorPath):  #test
+                self._xplorVersion = 3.5
+            elif "3.6" in str(self._xplorPath):
+                self._xplorVersion = 3.5
+            elif "3.7" in str(self._xplorPath):
+                self._xplorVersion = 3.5
+            elif "3.8" in str(self._xplorPath):
+                self._xplorVersion = 3.8
+            elif "3.9" in str(self._xplorPath):
+                self._xplorVersion = 3.8
+            else:
+                self._xplorVersion = None  # Default if no version match
+        else:
+            self._xplorVersion = None
 
     @property
     def _xplorRootDirectory(self):
         """:return the xplor root directory; or None if self._xplorPath is undefined
         """
+
+        # change so that this points to the local xplor NIH resource folder.
+
         if self._xplorPath is None:
             return None
         else:
@@ -141,7 +182,7 @@ class XplorNihRunManager(RunManagerABC):
         if self._xplorPath is None:
             return None
         else:
-            return self._xplorRootDirectory /  'eginput' / 'pasd' / 'nef'
+            return self._xplorRootDirectory / 'eginput' / 'pasd' / 'nef'
 
     @property
     def _xplorBinDirectory(self):
@@ -150,7 +191,7 @@ class XplorNihRunManager(RunManagerABC):
         if self._xplorPath is None:
             return None
         else:
-            return self._xplorRootDirectory /  'bin'
+            return self._xplorRootDirectory / 'bin'
 
     @property
     def _ens2pdb(self):
@@ -162,6 +203,15 @@ class XplorNihRunManager(RunManagerABC):
             return self._xplorBinDirectory / 'ens2pdb'
 
     @property
+    def _getBest(self):
+        """:return the getBest script; or None if self._xplorPath is undefined
+        """
+        if self._xplorPath is None:
+            return None
+        else:
+            return self._xplorBinDirectory / 'getBest'
+
+    @property
     def _spectrumNames1(self) -> str:
         """:return a string with the spectrum names corresponding to the current peakLists
         Used for generating the xplor-script
@@ -170,13 +220,12 @@ class XplorNihRunManager(RunManagerABC):
         # convert to a single string of names
         return ' '.join(_spectrumNames)
 
-
     @property
     def _spectrumNames(self) -> str:
         """:return a string with the spectrum names corresponding to the current peakLists
         Used for generating the xplor-script
         """
-        _spectrumNames = [pl.spectrum.name+'`'+str(pl.serial)+'`' for pl in self.peakLists]
+        _spectrumNames = [pl.spectrum.name + '`' + str(pl.serial) + '`' for pl in self.peakLists]
         # convert to a single string of names
         # print(_spectrumNames)
         return ' '.join(_spectrumNames)
@@ -203,6 +252,14 @@ class XplorNihRunManager(RunManagerABC):
         self.processDone = self.processDone or (self.cleanupDone and self.ensembleDone)
 
     #-------------------------------------------------------------------------------
+    def getStateJson(self):
+        if os.path.exists(self.stateJsonPath):
+            loaded_data = self.load_from_json(self.stateJsonPath)
+
+            try:
+                self.pathData.set(loaded_data['pathToMMCif'])
+            except:
+                print('No previous data')
 
     def setupCalculation(self, useTimeStamp) -> Path:
         """This sets up the xplor_nih structure calculation;
@@ -218,7 +275,7 @@ class XplorNihRunManager(RunManagerABC):
 
         # Create a new directory with a time stamp
         _runPath = self.fetchDirectory()
-
+        print(_runPath)
         # step 1; create the Nef input file
         _nefInputPath = self.writeNefInputFile()
 
@@ -251,10 +308,10 @@ class XplorNihRunManager(RunManagerABC):
         includes cleanup, violation analysis and ensemble generation
         """
         if not self.setupDone:
-           raise RuntimeError('Setup was not done')
+            raise RuntimeError('Setup was not done')
 
         if not self.calculationDone:
-           raise RuntimeError('Calculation was not done')
+            raise RuntimeError('Calculation was not done')
 
         # do whatever is needed
         if not self.cleanupDone:
@@ -291,7 +348,7 @@ class XplorNihRunManager(RunManagerABC):
             path.rename(newPath)
 
         xplor_log_ = self.runPath.fetchDir('xplor_log')
-        for path in self.runPath.glob('xplor.log'):
+        for path in self.runPath.glob('xplor.log*'):
             newPath = xplor_log_ / path.name
             path.rename(newPath)
 
@@ -309,20 +366,23 @@ class XplorNihRunManager(RunManagerABC):
             path.rename(newPath)
 
         peaks_ = self.runPath.fetchDir('spectra_pass_files')
-        for path in self.runPath.glob('*.peaks'):
+        for path in self.runPath.glob('*.peaks*'):
             newPath = peaks_ / path.name
             path.rename(newPath)
-        for path in self.runPath.glob('*Assignments'):
+        for path in self.runPath.glob('*Assignments*'):
             newPath = peaks_ / path.name
             path.rename(newPath)
-        for path in self.runPath.glob('*exceptions'):
+        for path in self.runPath.glob('*exceptions*'):
+            newPath = peaks_ / path.name
+            path.rename(newPath)
+        for path in self.runPath.glob('*.pasd'):
             newPath = peaks_ / path.name
             path.rename(newPath)
 
         self.cleanupDone = True
 
-    def _processStatsFile(self, statsFile = None) -> list:
-        """process the 'fold_##.sa.stats' file
+    def _processStatsFile(self, statsFile=None) -> list:
+        """
         :return a list of filenames for the lowest energy structures
         """
         # process the 'fold_##.sa.stats' file
@@ -343,7 +403,7 @@ class XplorNihRunManager(RunManagerABC):
                     filenames.append(lineToRecord[0])
         return filenames
 
-    def _makeEnsembleFromPdbFiles(self, pdbFiles:list, dir = None) -> Path:
+    def _makeEnsembleFromPdbFiles(self, pdbFiles: list, dir=None) -> Path:
         """Use the xplor_nih script to assemble the pdbFiles into an ensemble
         :param pdbFiles: a list of pdbFiles
         :return the ensemble as a Path instance
@@ -370,11 +430,10 @@ class XplorNihRunManager(RunManagerABC):
         if self.processFold:
             # obtain a list of filenames of the (20) lowest energy structures
             dir = self._foldDirectory
-            filenames = self._processStatsFile(statsFile = dir / 'fold_##.sa.stats')
-
+            filenames = self._processStatsFile(statsFile=dir / 'fold_##.sa.stats')
 
             # create the ensemble file
-            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir = dir)
+            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir=dir)
             getLogger().debug(f'Created {ensemblePath}')
 
             # copy the lowest energy structure
@@ -407,7 +466,7 @@ class XplorNihRunManager(RunManagerABC):
             filenames = self._processStatsFile(statsFile=dir / 'refine_##.sa.stats')
 
             # create the ensemble file
-            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir = dir)
+            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir=dir)
             getLogger().debug(f'Created {ensemblePath}')
 
             # copy the lowest energy structure
@@ -440,13 +499,13 @@ class XplorNihRunManager(RunManagerABC):
             filenames = self._processStatsFile(statsFile=dir / 'refine_##.sa.stats')
 
             # create the ensemble file
-            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir = dir)
+            ensemblePath = self._makeEnsembleFromPdbFiles(filenames, dir=dir)
             getLogger().debug(f'Created {ensemblePath}')
 
             # copy the lowest energy structure
             lowest = dir / filenames[0] + '.cif'
             lowest2 = dir / 'lowestEnergyStructure.cif'
-            lowest.copyFile(lowest2, overwrite=True)
+            # lowest.copyFile(lowest2, overwrite=True)
 
             # check / make subdirectories on foldDirectory to sort the ensemble members
             highEnergyDir = dir.fetchDir(self._HIGHEST_ENERGY)
@@ -472,9 +531,9 @@ class XplorNihRunManager(RunManagerABC):
         """
         from ccpn.AnalysisStructure.lib.runManagers.analyseXplorViolations import analyseXplorViolations
 
-        analyseXplorViolations(path = self._foldDirectory / self._LOWEST_ENERGY,
-                               nefPath= self.runPath / self._VIOLATIONS_NEF_FILE,
-                               statsGlob = 'fold_*.sa.viols', matcher = 'fold_([0-9]+).sa.viols')
+        analyseXplorViolations(path=self._foldDirectory / self._LOWEST_ENERGY,
+                               nefPath=self.runPath / self._VIOLATIONS_NEF_FILE,
+                               statsGlob='fold_*.sa.viols', matcher='fold_([0-9]+).sa.viols')
         self.violationDone = True
 
     def _runViolationAnalysisRefine(self):
@@ -482,9 +541,9 @@ class XplorNihRunManager(RunManagerABC):
         """
         from ccpn.AnalysisStructure.lib.runManagers.analyseXplorViolations import analyseXplorViolations
 
-        analyseXplorViolations(path = self._refineDirectory / self._LOWEST_ENERGY,
-                               nefPath= self.runPath / self._VIOLATIONS_NEF_FILE_REFINE,
-                               statsGlob = 'refine_*.sa.viols', matcher = 'refine_([0-9]+).sa.viols'
+        analyseXplorViolations(path=self._refineDirectory / self._LOWEST_ENERGY,
+                               nefPath=self.runPath / self._VIOLATIONS_NEF_FILE_REFINE,
+                               statsGlob='refine_*.sa.viols', matcher='refine_([0-9]+).sa.viols'
                                )
         self.violationDone = True
 
@@ -530,25 +589,29 @@ class XplorNihRunManager(RunManagerABC):
 
         return _scriptPath
 
-
     def _getXplorScript(self):
         """:return The xplor_nih script
         """
 
-        if self.useParallel == True:
-            _parallel = f'-smp {self.numberOfCores}'
+        if self.useMulticore == True:
+            _multicore = f'-smp {self.numberOfCores}'
         else:
-            _parallel = ''
-        # print(self.parallel, self.parallelNumber, _parallel)
+            _multicore = ''
+        # print(self.parallel, self.parallelNumber, _multicore)
 
-        script = f"""#!/bin/sh
+        script = ""
+        #print("XPLOR_NIH_PATH:", XPLOR_NIH_PATH, type(XPLOR_NIH_PATH))
+        if self._xplorVersion == 3.5:  #"3.5" in XPLOR_NIH_PATH:
+            print('xplor 3.5, 3.6, 3.7')
+            script = f"""#!/bin/sh
 
 # An example of performing a PASD calculation from  NEF-formatted input
-#
+# This setup is compatible with xplor-nih version 3.5, 3.7,  3.7.0.1
+# It is not compatible with version 3.6
 
 # This is an executable script for bash, dash or Bourne-shell compatible
 # shells. The full procedure can be run using the command
-#  sh README
+#  ./script.sh
 #  
 alias xplor='{self._xplorPath}'
 alias talosn='{self._talosnPath}'
@@ -608,7 +671,7 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # calculation these values are gradually switched over to being based solely
 # on structure-based values.
 
-  xplor -parallel {_parallel} pass2.py ${{name}}_new.nef $spectra
+  xplor -parallel {_multicore} pass2.py ${{name}}_new.nef $spectra
 
 # 
 # 6) update assignment likelihoods based on the 50 lowest energy structures
@@ -622,7 +685,7 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # 
 # 7) Second pass of structure calculation
 
-  xplor -parallel {_parallel} pass3.py ${{name}}_new.nef $spectra
+  xplor -parallel {_multicore} pass3.py ${{name}}_new.nef $spectra
 
 # 
 # 8) generate final assignment likelihoods based on the 50 lowest energy 
@@ -642,7 +705,7 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # 
 # 10) run structure calculation using the NEF restraints.
 
-  xplor -parallel {_parallel} fold.py -nef out.nef
+  xplor -parallel {_multicore} fold.py -nef out.nef
 
 # the results from the lowest energy 20 (of 100 total) structures is
 # summarized in fold_##.sa.stats
@@ -652,7 +715,7 @@ xplor jointFilter.py ${{name}}.nef $spectra
 #     calculation. Ten structures will be calculated for each input
 #     structure.
 
-  xplor -parallel {_parallel} refine.py -nef out.nef \
+  xplor -parallel {_multicore} refine.py -nef out.nef \
                  $(getBest -num 10 -suffix .cif fold_##.sa.stats)
 
 # When run, the script validateFold.sh validates that the number of long-range
@@ -660,16 +723,181 @@ xplor jointFilter.py ${{name}}.nef $spectra
 # the structures calculated by fold.py is an acceptable (small) value.
 
 """
-        if self.appendRefine:
 
-            script = script + """# Optional refine
 
-lowestEnergy="$(grep -o 'fold_\w*.sa' fold_\#\#.sa.stats   | head -1)"
-xplor refine.py -nef out.nef -cif $lowestEnergy 
+            if self.appendRefine:
+                script = script + """# Optional refine
+    
+    lowestEnergy="$(grep -o 'fold_\w*.sa' fold_\#\#.sa.stats   | head -1)"
+    xplor refine.py -nef out.nef -cif $lowestEnergy 
+     
+     """
+
+        if self._xplorVersion == 3.8:  #"3.8" in XPLOR_NIH_PATH:
+            print('xplor 3.8')
+            script = f"""#!/bin/sh
+
+alias talosn='{self._talosnPath}'
+alias xplor='{self._xplorPath}'
+alias ens2pdb='{self._ens2pdb}'
+alias getBest='{self._getBest}'
+
+# An example of performing a PASD calculation from  NEF-formatted input
+# This setup is compatible with xplor-nih version 3.8
+
+# This is an executable script for bash, dash or Bourne-shell compatible
+# shells. The full procedure can be run using the command
+#  ./script.sh
  
- """
 
-        return  script
+#    Procedure
+# 
+#  Root of the input NEF filename (portion without .nef)
+
+  name={self.nefInputPath.stem}
+
+# 
+# 1) Generate Talos-N torsion angle restraints from chemical shifts.
+
+./runTalos.sh ${{name}}.nef
+
+# This generates ${{name}}_new.nef, which should be used for the 
+# the PASD structure calculation.
+# 
+
+
+#
+# 2) a snippet to list spectra in the NEF file:
+
+pyXplor <<EOF
+from nefTools import *
+nef=readNEF('${{name}}_new.nef') 
+print(f"{{'Spectrum Name':<50}} Num Peaks")
+for n in getBlockNames(nef,'spectrum'):
+    n=n[17:]
+    print(f"{{n:<50}} {{len(getBlock(nef,'spectrum',n).nef_peak.index):6}}")
+print(f"{{'Distance Table Name':<50}} Num Restraints")
+for n in getBlockNames(nef,'distance'):
+    n=n[28:]
+    print(f"{{n:<50}} ",end='')
+    print(f"{{len(getBlock(nef,'distance',n).nef_distance_restraint.index):6}}")
+EOF
+
+#
+#  Choose spectrum names to use
+
+  spectra='{self._spectrumNames}'
+
+# optional distance restraint names
+  distRestraints=""
+
+#likelihood cutoff. Peak assignments with likelihoods lower than this value
+# will be de-activated.
+  likelihoodCutoff="-likelihoodCut 0.4"
+
+# 
+# 3) Run initMatch3d. The second argument given to the initMatch scripts is the
+# name of the spectrum in the NEF file. It should work for 3D, 2D and 4D.
+
+for spectrum in $spectra; do xplor initMatch.py ${{name}}_new.nef $spectrum; done
+
+#
+# 4) Run jointFilter - generate initial assignment likelihoods based on
+# possible assignment connectivities. In connectivities implied by distance
+# restraints if distRestraints is specified.
+
+xplor jointFilter.py ${{name}}_new.nef *pass1.pasd
+
+# this generates *_pass2.pasd files
+
+#
+# 5) First pass of structure calculation. Initially, assignment likelihoods
+# are the jointFilter connectivity-based values. During the structure
+# calculation these values are gradually switched over to being based solely
+# on structure-based values. Additionally, explicit distance restraints can
+# be passed using the distRestraints variable.
+
+xplor -parallel {_multicore} pass2.py $distRestraints ${{name}}_new.nef *pass2.pasd \\
+      $likelihoodCutoff
+
+# After the structures are calculated, pass2.py generates *_pass3.pasd
+# files used for pass3. These can be calculated separately using
+#
+#   xplor analyzeStructurePass.py -inPassName pass2 -outPassName pass3 \
+#             ${{name}}_new.nef *pass2.pasd
+# 
+# This step updates assignment likelihoods based on the 50 lowest
+# energy structures from the structure calculation. 
+
+# 
+# 6) Second pass of structure calculation
+
+xplor -parallel {_multicore} pass3.py $distRestraints ${{name}}_new.nef *pass3.pasd \\
+      $likelihoodCutoff
+
+# After the structures are calculated, pass3.py generates *_final.pasd
+# files. These could also be calculated separately using
+#
+#   xplor analyzeStructurePass.py -inPassName pass3 -outPassName final
+# 
+# This step generates assignment likelihoods based on the 50 lowest
+# energy structures from the pass3 structure calculation.
+
+#
+# At any stage in the calculation a contact map can be made using
+#  pasdContactMap.py:
+#
+#  ./pasdContactMap.py -plot -nef CCPN_H1GI_clean.nef \
+#        -refFilename 1uhm.pdb *pass3.pasd
+#
+
+# 
+# 7) write out a new NEF file using distance restraints from the PASD
+# calculation and TalosN dihedral restraints.
+
+
+xplor makeNEF.py ${{name}}_new.nef *final.pasd \\
+      $likelihoodCutoff
+
+
+# this creates the file out.nef, containing distance restraints from the
+# PASD calculation in addition to the Talos-N dihedral restraints.
+
+# 
+# 8) run structure calculation using the NEF restraints and, optionally,
+#    the name of saveframes containing distance restraints. If the
+#    $distRestraints argument is omitted, then all distance restraints in
+#    out.nef are used in the calculation.
+
+#distRestraintNames='`20`hBond:'
+
+distRestraintNames="${{distRestraintNames}}$(echo $spectra | sed 's/ /:/g')"
+
+xplor -parallel {_multicore} fold.py -nef out.nef -dist $distRestraintNames
+
+# the results from the lowest energy 20 (of 100 total) structures is
+# summarized in fold_##.sa.stats
+
+ens2pdb $(getBest fold_##.sa.stats) > ensemble_fold.pdb
+
+# 
+# 9) run a refinement of the lowest energy structures from the fold
+#    calculation. Ten structures will be calculated for each input
+#    structure. Again, if the $distRestraints argument is omitted, then all
+#    distance restraints in out.nef are used in the calculation.
+
+xplor -parallel {_multicore} refine.py -nef out.nef -dist $distRestraintNames \\
+      $(getBest -num 10 -suffix .cif fold_##.sa.stats)
+
+# When run, the script validateCalc.sh validates that the number of long-range
+# assignments determined by PASD is sufficient, and that the precision of
+# the structures calculated by fold.py is an acceptable (small) value.
+  
+ens2pdb $(getBest -num 10 refine_##.sa.stats) > ensemble_refine.pdb
+
+"""
+
+        return script
 
     def _getTalosScript(self):
         """Get the talos script
@@ -717,12 +945,11 @@ $TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
             f = f.replace('{{structureNums}}', '[]')
             f = f.replace('{{numStructures}}', '-1')
             f = f.replace('{{fraction}}', '1')
-            f = f.replace('{{averageRefineSteps}}',  str(self.refinementSteps))
-
+            f = f.replace('{{averageRefineSteps}}', str(self.refinementSteps))
 
         return f
 
-    def writeNefInputFile(self, _nefPath = None, _pidList = None) -> Path:
+    def writeNefInputFile(self, _nefPath=None, _pidList=None) -> Path:
         """Generate the input in Nef format
         :return The absolute path to the Nef input file as a Path instance
         """
@@ -735,7 +962,7 @@ $TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
             for csl in self.chemicalShiftList:
                 _pidList.append(csl.pid)
 
-            if len(self.chain) == 0 :
+            if len(self.chain) == 0:
                 raise RuntimeError('Undefined chain(s); need at least one')
             for chn in self.chain:
                 _pidList.append(chn.pid)
@@ -744,6 +971,9 @@ $TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
                 raise RuntimeError('Undefined peakList(s); need at least one')
             for pl in self.peakLists:
                 _pidList.append(pl.pid)
+
+            for rl in self.restraintList:
+                _pidList.append(rl.pid)
 
         if _nefPath == None:
             _nefPath = self.runPath / self.nefInputPath
@@ -755,5 +985,6 @@ $TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
                                expandSelection=False, includeOrphans=True,
                                pidList=_pidList)
         return _nefPath
+
 
 XplorNihRunManager.register()

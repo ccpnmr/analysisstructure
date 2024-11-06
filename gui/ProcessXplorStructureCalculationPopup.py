@@ -5,8 +5,9 @@ Alpha version of a popup for processing a structure calculation using Xplor-NIH 
 # Licence, Reference and Credits
 #=========================================================================================
 __copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
-__credits__ = ("Ed Brooksbank, Joanna Fox, Morgan Hayward, Victoria A Higman, Luca Mureddu",
-               "Eliza Płoskoń, Timothy J Ragan, Brian O Smith, Gary S Thompson & Geerten W Vuister")
+__credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
+               "Timothy J Ragan, Brian O Smith, Daniel Thompson",
+               "Gary S Thompson & Geerten W Vuister")
 __licence__ = ("CCPN licence. See https://ccpn.ac.uk/software/licensing/")
 __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, L.G., & Vuister, G.W.",
                  "CcpNmr AnalysisAssign: a flexible platform for integrated NMR analysis",
@@ -14,9 +15,9 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: Ed Brooksbank $"
-__dateModified__ = "$dateModified: 2024-04-04 15:19:19 +0100 (Thu, April 04, 2024) $"
-__version__ = "$Revision: 3.2.5 $"
+__modifiedBy__ = "$modifiedBy: eliza $"
+__dateModified__ = "$dateModified: 2024-10-25 12:57:22 +0100 (Fri, October 25, 2024) $"
+__version__ = "$Revision: 3.2.7 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -144,19 +145,19 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         self.xplorPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
         # self.xplorPath.set(_preferences.get(XPLOR_NIH_PATH))
 
-        row += 1
-        Label(self.mainWidget, text="talosN path", grid=(row, 0), hAlign='right')
-        self.talosnPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
-        # self.talosnPath.set(_preferences.get(TALOS_PATH))
-
-        row += 1
-        self.checkLabel = Label(self.mainWidget, text="Use multicore CPU", grid=(row, 0), hAlign='right')
-        self.useParallel = CheckBox.CheckBox(self.mainWidget, grid=(row, 1))
-        self.useParallel.setEnabled(False)
-
-        row += 1
-        self.entryLabel = Label(self.mainWidget, text="Number of CPU Cores", grid=(row, 0), hAlign='right')
-        self.numberOfCores = Entry.IntEntry(self.mainWidget, grid=(row, 1), editable=False)
+        # row += 1
+        # Label(self.mainWidget, text="talosN path", grid=(row, 0), hAlign='right')
+        # self.talosnPath = Entry.Entry(self.mainWidget, grid=(row, 1), editable=False)
+        # # self.talosnPath.set(_preferences.get(TALOS_PATH))
+        #
+        # row += 1
+        # self.checkLabel = Label(self.mainWidget, text="Use multicore CPU", grid=(row, 0), hAlign='right')
+        # self.useParallel = CheckBox.CheckBox(self.mainWidget, grid=(row, 1))
+        # self.useParallel.setEnabled(False)
+        #
+        # row += 1
+        # self.entryLabel = Label(self.mainWidget, text="Number of CPU Cores", grid=(row, 0), hAlign='right')
+        # self.numberOfCores = Entry.IntEntry(self.mainWidget, grid=(row, 1), editable=False)
 
         # Actions
         row += 1
@@ -204,13 +205,13 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         # self.ensembleDone.setEnabled(False)
 
         row += 1
-        Label(self.mainWidget, text="Generate violations.nef", grid=(row, 0), hAlign='right')
-        self.generateViolations = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
+        Label(self.mainWidget, text="\nGenerate NEF file with violations:", grid=(row, 0), hAlign='right')
+        # self.generateViolations = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
         row += 1
-        Label(self.mainWidget, text="FoldViols", grid=(row, 0), hAlign='right')
+        Label(self.mainWidget, text="violations_fold.nef", grid=(row, 0), hAlign='right')
         self.useFold = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=True)
         row += 1
-        Label(self.mainWidget, text="RefineViols", grid=(row, 0), hAlign='right')
+        Label(self.mainWidget, text="violations_refine.nef", grid=(row, 0), hAlign='right')
         self.useRefine = CheckBox.CheckBox(self.mainWidget, grid=(row, 1), checked=False)
 
         row += 1
@@ -263,9 +264,9 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
         self.runName.set(myRun.runName)
         self.runId.set(myRun.runId)
         self.xplorPath.set(str(myRun._xplorPath))
-        self.talosnPath.set(str(myRun._talosnPath))
-        self.useParallel.set(myRun.useParallel)
-        self.numberOfCores.set(myRun.numberOfCores)
+        # self.talosnPath.set(str(myRun._talosnPath))
+        # self.useParallel.set(myRun.useParallel)
+        # self.numberOfCores.set(myRun.numberOfCores)
 
         self.setupDone.set(myRun.setupDone)
         self.calculationDone.set(myRun.calculationDone)
@@ -306,11 +307,17 @@ class ProcessXplorCalculationFolderPopup(CcpnDialogMainWidget):
                 myRun.processRefine = True
 
             myRun.processCalculation()
-            if self.generateViolations.isChecked():
-                if self.useFold.isChecked():
-                    myRun._runViolationAnalysis()
-                if self.useRefine.isChecked():
-                    myRun._runViolationAnalysisRefine()
+            # if self.generateViolations.isChecked():
+            #     if self.useFold.isChecked():
+            #         myRun._runViolationAnalysis()
+            #     if self.useRefine.isChecked():
+            #         myRun._runViolationAnalysisRefine()
+
+            if self.useFold.isChecked():
+                myRun._runViolationAnalysis()
+            if self.useRefine.isChecked():
+                myRun._runViolationAnalysisRefine()
+
 
         myRun.saveState()
         self._loadRunData()
