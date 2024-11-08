@@ -20,9 +20,9 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 #=========================================================================================
 # Last code modification
 #=========================================================================================
-__modifiedBy__ = "$modifiedBy: eliza $"
-__dateModified__ = "$dateModified: 2024-10-25 12:57:22 +0100 (Fri, October 25, 2024) $"
-__version__ = "$Revision: 3.2.7 $"
+__modifiedBy__ = "$modifiedBy: Geerten Vuister $"
+__dateModified__ = "$dateModified: 2024-11-08 11:02:20 +0000 (Fri, November 08, 2024) $"
+__version__ = "$Revision: 3.2.10.GWV $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -37,7 +37,7 @@ import sys
 from ccpn.util.traits.CcpNmrJson import Constants, update, CcpNmrJson
 from ccpn.util.traits.CcpNmrTraits import \
     Unicode, Dict, List, Bool, CPath, Int, TList
-from ccpn.core.lib.CoreTraits import V3Object
+from ccpn.core.lib.CoreTraits import CoreObjectTrait
 from ccpn.util.Logging import getLogger
 from ccpn.util.Path import aPath, Path
 from ccpn.util.Time import timeStamp
@@ -81,16 +81,16 @@ class RunManagerABC(CcpNmrJson):
     )
 
     # data-related attributes
-    _project = V3Object(allow_none=True).tag(
+    _project = CoreObjectTrait(allow_none=True).tag(
                                     info='The Project instance; for reference'
     )
-    peakLists = TList(V3Object('PeakList'), default_value=[]).tag(
+    peakLists = TList(CoreObjectTrait('PeakList'), default_value=[]).tag(
                                     info='The list of peakList objects used in the structure calculation run'
     )
-    chain = V3Object('Chain').tag(
+    chain = CoreObjectTrait('Chain').tag(
                                     info='The chain object used in the structure calculation run'
     )
-    chemicalShiftList = V3Object('ChemicalShiftList').tag(
+    chemicalShiftList = CoreObjectTrait('ChemicalShiftList').tag(
                                     info='The chemicalShiftList used in the structure calculation run'
     )
 

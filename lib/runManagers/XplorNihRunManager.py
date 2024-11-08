@@ -46,7 +46,7 @@ from distutils.dir_util import copy_tree
 
 from ccpn.util.traits.CcpNmrTraits import \
     Unicode, Dict, List, Bool, CPath, Int, TList
-from ccpn.core.lib.CoreTraits import V3Object
+from ccpn.core.lib.CoreTraits import CoreObjectTrait
 from ccpn.util.Logging import getLogger
 from ccpn.util.Path import aPath, Path
 
@@ -93,14 +93,14 @@ class XplorNihRunManager(RunManagerABC):
     _EXECUTABLE2 = TALOS_PATH
     _talosnPath = RunManagerABC._executable2  # just a better name
 
-    peakLists = TList(V3Object('PeakList'), default_value=[]).tag(
+    peakLists = TList(CoreObjectTrait('PeakList'), default_value=[]).tag(
             info='The list of peakList objects used in the structure calculation run'
             )
-    chain = TList(V3Object('Chain'), default_value=[]).tag(
+    chain = TList(CoreObjectTrait('Chain'), default_value=[]).tag(
             info='The list of chain object used in the structure calculation run'
             )
 
-    chemicalShiftList = TList(V3Object('ChemicalShiftList'), default_value=[]).tag(
+    chemicalShiftList = TList(CoreObjectTrait('ChemicalShiftList'), default_value=[]).tag(
             info='The list of chemicalShiftList object used in the '
                  'structure calculation run'
             )
