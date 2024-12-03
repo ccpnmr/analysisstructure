@@ -32,15 +32,6 @@ __date__ = "$Date: 2020-02-10 10:28:41 +0000 (Thu, February 10, 2022) $"
 #=========================================================================================
 
 import os
-import shutil
-import argparse
-import string
-import sys
-import pathlib
-import re
-
-#from pynmrstar import Entry, Saveframe, Loop
-from datetime import datetime
 
 from distutils.dir_util import copy_tree
 
@@ -51,7 +42,7 @@ from ccpn.util.Path import aPath, Path
 
 from ccpn.AnalysisStructure.lib.runManagers.RunManagerABC import RunManagerABC
 from ccpn.framework.Preferences import getPreferences, \
-    XPLOR_NIH_PATH, TALOS_PATH, CYANA_PATH, ARIA_PATH
+    XPLOR_NIH_PATH, TALOS_PATH
 
 from ccpn.core.lib.ContextManagers import undoBlockWithoutSideBar, notificationEchoBlocking
 
@@ -126,11 +117,15 @@ class XplorNihRunManager(RunManagerABC):
         self.processRefine = False
         self._xplorVersion = None
         self._xplorPath = None
+        self.useMulticore = False
 
         # default path and version to the one set in the preferences.
         _preferences = getPreferences()
+
         if len(_preferences.get(XPLOR_NIH_PATH)) is not None:
+
             self.set_xplorPath(_preferences.get(XPLOR_NIH_PATH))
+
 
     def set_xplorPath(self, newPath, version=None):
 
@@ -138,7 +133,8 @@ class XplorNihRunManager(RunManagerABC):
         Set the _xplorPath and update _xplorVersion.
         """
         self._xplorPath = newPath
-        if version == None:
+
+        if version == None or version == 0:
             self.get_xplorVersion()
         else:
             self._xplorVersion = float(version)
