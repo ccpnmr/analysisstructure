@@ -6,7 +6,7 @@ IN_PROGRESS
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2025"
 __credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Daniel Thompson",
                "Gary S Thompson & Geerten W Vuister")
@@ -20,8 +20,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: eliza $"
-__dateModified__ = "$dateModified: 2024-11-05 10:49:31 +0000 (Tue, November 05, 2024) $"
-__version__ = "$Revision: 3.2.7 $"
+__dateModified__ = "$dateModified: 2025-02-11 14:29:08 +0000 (Tue, February 11, 2025) $"
+__version__ = "$Revision: 3.3.1 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -76,7 +76,11 @@ class GenericRunManager(RunManagerABC):
                                     info='The list of chemicalShiftList object used in the structure calculation run'
     )
     restraintList = V3ObjectList(default_value=[]).tag(
-                                    info='The list of restraintList object used in the '
+                                    info='The list of distance restraint objects used in the '
+                                         'structure calculation run'
+    )
+    dihedralRestraints = V3ObjectList(default_value=[]).tag(
+                                    info='The list of dihedral restraint object used in the '
                                          'structure calculation run'
     )
 

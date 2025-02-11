@@ -4,7 +4,7 @@ Cyana Run Manager
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2025"
 __credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Daniel Thompson",
                "Gary S Thompson & Geerten W Vuister")
@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: eliza $"
-__dateModified__ = "$dateModified: 2024-11-05 10:49:31 +0000 (Tue, November 05, 2024) $"
-__version__ = "$Revision: 3.2.7 $"
+__dateModified__ = "$dateModified: 2025-02-11 14:29:08 +0000 (Tue, February 11, 2025) $"
+__version__ = "$Revision: 3.3.1 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -33,6 +33,7 @@ from ccpn.util.Path import aPath, Path
 from ccpn.AnalysisStructure.lib.runManagers.RunManagerABC import RunManagerABC
 from ccpn.AnalysisStructure.lib.runManagers.CyanaSpectraMapper import CyanaSpectraMapper
 from ccpn.framework.Preferences import CYANA_PATH
+from ccpn.util.traits.CcpNmrTraits import  V3ObjectList
 
 class CyanaRunManager(RunManagerABC):
     """
@@ -54,7 +55,14 @@ class CyanaRunManager(RunManagerABC):
     #                    saveToJson=False
     #  )
 
-
+    restraintList = V3ObjectList(default_value=[]).tag(
+            info='The list of restraintList objects used in the '
+                 'structure calculation run'
+            )
+    dihedralRestraints = V3ObjectList(default_value=[]).tag(
+                                    info='The list of dihedral restraint objects used in the '
+                                         'structure calculation run'
+    )
 
     def __init__(self, project, **kwds):
         """
@@ -64,12 +72,13 @@ class CyanaRunManager(RunManagerABC):
 
         #TODO: check for minimal cyana version
 
-    def update_setupCyana(self, new_cyana_path):
+    def update_setupCyana(self, new_cyana_path, split_scripts=False):
+            """Generate the setup script for Cyana."""
             # Shell script template with CYANA_HOME placeholder
-            script_template = """#!/bin/sh
+            script_template= """#!/bin/bash
 
-# Set the CYANA environment (adjust the path according to your installation)
-alias cyana='{cyana_path}'
+# Set the CYANA executable path (replace '/path/to/cyana' with your actual path)
+CYANA_BIN={cyana_path}
 
 # Sequence file (ensure this file is present in the script directory or provide the full path)
 SEQ_FILE="protein.seq"
@@ -77,146 +86,190 @@ PROT_FILE="csl.prot"
 
 # Iterate over each CHAIN NEF file in the current directory
 for NEF_FILE in *_chain_ccpn.nef; do
-  # Extract the base filename without extension
+  [ -f "$NEF_FILE" ] || continue  # Skip if no files match
   BASE_NAME=$(basename "$NEF_FILE" .nef)
+  SCRIPT_NAME="CALC_${{BASE_NAME}}.cya"
 
-  # Create the CALC.cya script for the current NEF file
-  cat <<EOF > CALC_${{BASE_NAME}}.cya
+  cat <<EOF > "$SCRIPT_NAME"
 read nef $NEF_FILE
 write seq $SEQ_FILE
 exit
 EOF
 
-  # Run CYANA using the CALC_${{BASE_NAME}}.cya script
-  cyana < CALC_${{BASE_NAME}}.cya
+echo "$NEF_FILE : $SEQ_FILE : SCRIPT_NAME"
 
-  # Check if CYANA completed successfully
+  "$CYANA_BIN" < "$SCRIPT_NAME"
   if [ $? -eq 0 ]; then
     echo "CYANA run completed successfully for $NEF_FILE."
     #rm -f CALC_${{BASE_NAME}}.cya
-   rm -f $NEF_FILE
+   #rm -f $NEF_FILE
   else
-    echo "CYANA run failed for $NEF_FILE."
+    echo "CYANA run failed for $NEF_FILE"
   fi
 done
 
-# Iterate over each PEAKLIST NEF file in the current directory
+# Process peaklist NEF files
 for NEF_FILE in *_pkl_cyana.nef; do
-  # Extract the base filename without extension
+  [ -f "$NEF_FILE" ] || continue
   BASE_NAME=$(basename "$NEF_FILE" .nef)
+  SCRIPT_NAME="CALC_${{BASE_NAME}}.cya"
 
-  # Create the CALC.cya script for the current NEF file
-  cat <<EOF > CALC_${{BASE_NAME}}.cya
+  cat <<EOF > "$SCRIPT_NAME"
 read nef $NEF_FILE
+write peaks ${{BASE_NAME}}.peaks
+write prot $PROT_FILE
+exit
 EOF
 
-  # Append the peaks writing command
-  echo "write peaks ${{BASE_NAME}}.peaks" >> CALC_${{BASE_NAME}}.cya
-  
-  echo "write $PROT_FILE" >> CALC_${{BASE_NAME}}.cya
-  echo "exit" >> CALC_${{BASE_NAME}}.cya
-  # Run CYANA using the CALC_${{BASE_NAME}}.cya script
-  cyana < CALC_${{BASE_NAME}}.cya
-
-  # Check if CYANA completed successfully
+  "$CYANA_BIN" < "$SCRIPT_NAME"
   if [ $? -eq 0 ]; then
-    echo "CYANA run completed successfully for $NEF_FILE."
-    #rm -f CALC_${{BASE_NAME}}.cya
-    rm -f $NEF_FILE
+    echo "CYANA run succeeded for $NEF_FILE. Generated ${{BASE_NAME}}.peaks"
+    #rm -f "$NEF_FILE"
   else
-    echo "CYANA run failed for $NEF_FILE."
+    echo "CYANA run failed for $NEF_FILE"
   fi
 done
 
+# Process dihedral NEF files, remove dihedral angles in nef that have PRO
+for NEF_FILE in dihedral*.nef; do
+  [ -f "$NEF_FILE" ] || continue
+  BASE_NAME=$(basename "$NEF_FILE" .nef)
+  SCRIPT_NAME="CALC_${{BASE_NAME}}.cya"
+  awk '{{ count = gsub(/PRO/, "&"); if (count <= 2) print }}' "$NEF_FILE" > "${{BASE_NAME}}_noPRO.nef"
+
+  cat <<EOF > "$SCRIPT_NAME"
+read nef ${{BASE_NAME}}_noPRO.nef
+write aco ${{BASE_NAME}}.aco
+exit
+EOF
+
+  "$CYANA_BIN" < "$SCRIPT_NAME"
+  if [ $? -eq 0 ]; then
+    echo "CYANA run succeeded for $NEF_FILE. Generated ${{BASE_NAME}}.aco"
+    #rm -f "$NEF_FILE"
+  else
+    echo "CYANA run failed for $NEF_FILE"
+  fi
+done
+
+# Process restraints NEF files
+for NEF_FILE in restraints*.nef; do
+  [ -f "$NEF_FILE" ] || continue
+  BASE_NAME=$(basename "$NEF_FILE" .nef)
+  SCRIPT_NAME="CALC_${{BASE_NAME}}.cya"
+
+  cat <<EOF > "$SCRIPT_NAME"
+read nef $NEF_FILE
+write upl ${{BASE_NAME}}.upl
+exit
+EOF
+
+  "$CYANA_BIN" < "$SCRIPT_NAME"
+  if [ $? -eq 0 ]; then
+    echo "CYANA run succeeded for $NEF_FILE. Generated ${{BASE_NAME}}.aco"
+    #rm -f "$NEF_FILE"
+  else
+    echo "CYANA run failed for $NEF_FILE"
+  fi
+done
+
+# Process restraints NEF files
+for NEF_FILE in restraints*.nef; do
+  [ -f "$NEF_FILE" ] || continue
+  BASE_NAME=$(basename "$NEF_FILE" .nef)
+  SCRIPT_NAME="CALC_${{BASE_NAME}}.cya"
+
+  cat <<EOF > "$SCRIPT_NAME"
+read nef $NEF_FILE
+write upl ${{BASE_NAME}}.upl
+exit
+EOF
+
+  "$CYANA_BIN" < "$SCRIPT_NAME"
+  if [ $? -eq 0 ]; then
+    echo "CYANA run succeeded for $NEF_FILE. Generated ${{BASE_NAME}}.upl"
+    #rm -f "$NEF_FILE"
+  else
+    echo "CYANA run failed for $NEF_FILE"
+  fi
+done
+
+# Check for required files which should have been created above
+#SEQ_FILE=$(ls *.seq 2>/dev/null | head -n 1)  # Take the first .seq file found
+#PROT_FILE=$(ls *.prot 2>/dev/null | head -n 1)
 
 # Find the sequence file in the current directory
 SEQ_FILE=$(ls *.seq 2>/dev/null)
 PROT_FILE=$(ls *.prot 2>/dev/null)
 
-# Check if the sequence file exists
-if [ -z "$SEQ_FILE" ]; then
-  echo "Sequence file ending with .seq not found!"
-  exit 1
-fi
 
-# Check if the prot file exists
-if [ -z "$PROT_FILE" ]; then
-  echo "Prot file ending with .prot not found!"
-  exit 1
-fi
-
-# Create the CALC.cya script and add the sequence file command
+# Build final CALC.cya script
 cat <<EOF > CALC.cya
 read seq $SEQ_FILE
 EOF
 
-# Initialize a variable to store the concatenated string
-concatenated_peaks="peaks        := "
-
-# Iterate over each NEF file in the current directory
-for PEAK_FILE in *.peaks; do
-  # Append the NEF file name to the concatenated string with a comma
-  concatenated_peaks+="$PEAK_FILE, "
+# Add dihedral restraints
+for ACO_FILE in dihedral*.aco; do
+  [ -f "$ACO_FILE" ] && echo "read aco $ACO_FILE" >> CALC.cya
 done
 
-# Remove the trailing comma and space
-concatenated_peaks=${{concatenated_peaks%, }}
+# Add distance restraints
+for UPL_FILE in distanceRestraints*.upl; do
+  [ -f "$UPL_FILE" ] && echo "read upl $UPL_FILE" >> CALC.cya
+done
 
-# Write the concatenated string to the CALC.cya file
-echo "$concatenated_peaks" > CALC.cya
-echo "prot        := $PROT_FILE" >> CALC.cya
-echo "#restraints  := restraints.aco                        # additional (non-NOE) restraints" >> CALC.cya
-echo "tolerance   := 0.04, 0.03, 0.45                # shift tolerances: H, H', C/N', C/N" >> CALC.cya
-echo "#calibration_constant:=6.7E5,8.2E5,8.0E4       # calibration constants, automatic if empty" >> CALC.cya
-echo "structures  := 100,10                         # number of initial, final structures" >> CALC.cya
-echo "steps       := 10000                           # number of torsion angle dynamics steps" >> CALC.cya
-echo "randomseed  := 434726                          # random number generator seed" >> CALC.cya
-echo "rmsdrange   := {minCode}-{maxCode}" >> CALC.cya
-
-echo 'noeassign peaks="$peaks" prot="$prot" autoaco' >> CALC.cya
-
-echo "write pdb structure.pdb" >> CALC.cya
-echo "exit" >> CALC.cya
-
-# Run CYANA using the CALC.cya script
-cyana < CALC.cya
-
-# Check if CYANA completed successfully
-if [ $? -eq 0 ]; then
-  echo "CYANA run completed successfully."
-else
-  echo "CYANA run failed."
-fi
-
-
-# Find the sequence file in the current directory
-SEQ_FILE=$(ls *.seq 2>/dev/null)
-
-# Check if the sequence file exists
-if [ -z "$SEQ_FILE" ]; then
-  echo "Sequence file ending with .seq not found!"
+# Define peaks and prot
+PEAK_FILES=(*.peaks)
+if [ ${{#PEAK_FILES[@]}} -eq 0 ]; then
+  echo "Error: No .peaks files found!"
   exit 1
 fi
+echo "peaks := $(printf "%s, " "${{PEAK_FILES[@]}}" | sed 's/, $//')" >> CALC.cya
+echo "prot := $PROT_FILE" >> CALC.cya
+# echo "restraints  := $ACO_FILE" >> CALC.cya
 
-# Create the CALC.cya script for the final.upl file
-cat <<EOF > CALC_finalUPL.cya
+# Check and add restraints if ACO files exist
+shopt -s nullglob
+ACO_FILES=(dihedral*.aco)
+shopt -u nullglob
+if [ ${{#ACO_FILES[@]}} -gt 0 ]; then
+  RESTRAINTS_LIST=$(IFS=, ; echo "${{ACO_FILES[*]}}")
+  echo "restraints := $RESTRAINTS_LIST" >> CALC.cya
+fi
+
+# Add remaining commands The variable rmsdrange is set to the preferred residue range for RMSD calculation.
+cat <<EOF >> CALC.cya
+tolerance := 0.04, 0.03, 0.45
+structures := 100,10
+steps := 10000
+randomseed := 434726
+rmsdrange := {minCode}-{maxCode}
+noeassign peaks="\$peaks" prot="\$prot" autoaco
+write pdb structure.pdb
+exit
+EOF
+"""
+            run_script_template = """#!/bin/bash
+# Run final CYANA calculation
+CYANA_BIN={cyana_path}
+"$CYANA_BIN" < CALC.cya && echo "CYANA run succeeded" || echo "CYANA run failed"
+
+# Optional: Convert final.upl to NEF (if final.upl exists)
+if [ -f "final.upl" ]; then
+  cat <<EOF > CALC_finalUPL.cya
 read seq $SEQ_FILE
-read final.upl
+read upl final.upl
 write nef restraints.nef
 exit
 EOF
-
-# Run CYANA using the CALC_finalUPL.cya script
-cyana < CALC_finalUPL.cya
-
-# Check if CYANA completed successfully
-if [ $? -eq 0 ]; then
-  echo "CYANA run completed successfully."
+  "$CYANA_BIN" < CALC_finalUPL.cya && echo "Final UPL conversion succeeded" || echo "Final UPL conversion failed"
 else
-  echo "CYANA run failed."
-fi"""
+  echo "Warning: final.upl not found. Skipping NEF conversion."
+fi
+"""
 
             seqCodes = [int(resi.sequenceCode) for resi in self.chain.residues]
+
             minCode = min(seqCodes)
             maxCode = max(seqCodes)
 
@@ -224,16 +277,38 @@ fi"""
             updated_script = script_template.format(cyana_path=new_cyana_path,
                                                     minCode=str(minCode),
                                                     maxCode=str(maxCode))
-            file = os.path.join(self._runPath, 'setupCyana.sh')
-            # Save the updated script to setupCyana.sh
-            with open(file, 'w') as f:
-                f.write(updated_script)
+            # file = os.path.join(self._runPath, 'setupANDrun.sh')
+            # # Save the updated script to setupANDrun.sh
+            # with open(file, 'w') as f:
+            #     f.write(updated_script)
+            #
+            # # make the file executable
+            # os.chmod(file, 0o755)
+            #
+            # print('Successfully saved the script as setupANDrun.sh')
 
-            # make the file executable
-            os.chmod(file, 0o755)
+            if split_scripts:
+                # Save the setup script to setup.sh
+                setup_file = os.path.join(self._runPath, 'setup.sh')
+                with open(setup_file, 'w') as f:
+                    f.write(updated_script)
+                os.chmod(setup_file, 0o755)
 
-            print('Successfully saved the script as setupCyana.sh')
+                # Save the run script to run.sh
+                run_file = os.path.join(self._runPath, 'run.sh')
+                with open(run_file, 'w') as f:
+                    f.write(run_script_template.format(cyana_path=new_cyana_path))
+                os.chmod(run_file, 0o755)
 
+                print('Successfully saved the scripts as setup.sh and run.sh')
+            else:
+                # Save the combined script to setupANDrun.sh
+                file = os.path.join(self._runPath, 'setupANDrun.sh')
+                with open(file, 'w') as f:
+                    f.write(updated_script + run_script_template.format(cyana_path=new_cyana_path))
+                os.chmod(file, 0o755)
+
+                print('Successfully saved the script as setupCyana.sh')
 
     def setupCalculation(self, useTimeStamp) -> Path:
         """This sets up the xplor_nih structure calculation;
@@ -247,6 +322,7 @@ fi"""
         # Create a new directory
         self._runPath = self.fetchDirectory()
 
+        # step 1; create the Nef input files for selected chain and peaklist
         fileName = self.chain.name + '_chain_ccpn.nef'
         pathOut = os.path.join(self._runPath, fileName)
         pidList = [self.chain.pid]
@@ -256,8 +332,6 @@ fi"""
                           skipPrefixes=['ccpn'],
                           expandSelection=False,
                           pidList=pidList)
-
-        # step 1; create the Nef input files for each peaklist
 
         pklspectra = []
         #print(self.peakLists)
@@ -272,8 +346,6 @@ fi"""
 
             cy.mapAxis()
 
-            # self.nefInputPath.stem
-
             fileName = 'nef_nmr_spectrum_'+cy.ccpnSpectra.name +'`'+str(pkl.serial)+'`'+ '_pkl_ccpn.nef'
             #print(fileName)
             pathOut = os.path.join(self._runPath, fileName)
@@ -287,7 +359,7 @@ fi"""
 
             pathOut = os.path.join(self._runPath, 'nef_nmr_spectrum_'+cy.ccpnSpectra.name +'`'+str(pkl.serial)+'`'+ '_pkl_ccpn.nef')
             pathNew = os.path.join(self._runPath, 'nef_nmr_spectrum_'+cy.ccpnSpectra.name +'`'+str(pkl.serial)+'`'+ '_pkl_cyana.nef')
-            #print(pathOut, pathNew)
+
             cyanaExpt = cy.cyanaSpectra['cyanaName']
             f = open(pathOut, 'r')
             inLoop = False
@@ -324,6 +396,40 @@ fi"""
                 g.write(line)
             g.close()
             f.close()
+
+
+        # output nef files for the dihedral data
+        if len(self.dihedralRestraints) > 0:
+            pidList = [dr.pid for dr in self.dihedralRestraints]
+
+            for i, pid in enumerate(pidList):
+                if i == 0: increment=""
+                else: increment=str(i)
+                fileName = 'dihedral'+increment+'.nef'
+                #print(fileName)
+                pathOut = os.path.join(self._runPath, fileName)
+
+                self.project.exportNef(path=pathOut,
+                                  overwriteExisting=True,
+                                  skipPrefixes=['ccpn'],
+                                  expandSelection=False,
+                                  pidList=[pid, self.chain.pid])
+
+        # output nef files for the distance restraint data
+        if len(self.restraintList) > 0:
+            for i, pid in enumerate(pidList):
+                if i == 0: increment=""
+                else: increment=str(i)
+                fileName = 'distanceRestraints'+increment+'.nef'
+                #print(fileName)
+                pathOut = os.path.join(self._runPath, fileName)
+
+                self.project.exportNef(path=pathOut,
+                                  overwriteExisting=True,
+                                  skipPrefixes=['ccpn'],
+                                  expandSelection=False,
+                                  pidList=[pid, self.chain.pid])
+
 
         self.update_setupCyana(self._cyanaPath)
 
@@ -525,7 +631,7 @@ _nef_peak_restraint_links.sf_framecode  nef_peak_restraint_links\n"""
                     file.write(content)
                     file.write("\n")
 
-        merge_nef_saveframes(os.getcwd(), 'merged.nef')
+        merge_nef_saveframes(os.getcwd(), 'final.nef')
 
     def _writeCyanaScript(self, scriptPath=None) -> Path:
         """Generate (from template) and write a cyana-script

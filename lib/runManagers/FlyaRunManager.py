@@ -4,7 +4,7 @@ Cyana Run Manager
 #=========================================================================================
 # Licence, Reference and Credits
 #=========================================================================================
-__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2024"
+__copyright__ = "Copyright (C) CCPN project (https://www.ccpn.ac.uk) 2014 - 2025"
 __credits__ = ("Ed Brooksbank, Morgan Hayward, Victoria A Higman, Luca Mureddu, Eliza Płoskoń",
                "Timothy J Ragan, Brian O Smith, Daniel Thompson",
                "Gary S Thompson & Geerten W Vuister")
@@ -16,8 +16,8 @@ __reference__ = ("Skinner, S.P., Fogh, R.H., Boucher, W., Ragan, T.J., Mureddu, 
 # Last code modification
 #=========================================================================================
 __modifiedBy__ = "$modifiedBy: eliza $"
-__dateModified__ = "$dateModified: 2024-12-03 10:44:01 +0000 (Tue, December 03, 2024) $"
-__version__ = "$Revision: 3.2.11 $"
+__dateModified__ = "$dateModified: 2025-02-11 14:29:08 +0000 (Tue, February 11, 2025) $"
+__version__ = "$Revision: 3.3.1 $"
 #=========================================================================================
 # Created
 #=========================================================================================
@@ -70,19 +70,19 @@ class FlyaRunManager(RunManagerABC):
 echo 'assigncs_accH=0.03                                        ' >> CALC.cya
 echo 'assigncs_accC=0.4                                         ' >> CALC.cya
 echo 'assigncs_accN=assigncs_accC                               ' >> CALC.cya
-echo "tolerance:=$assigncs_accH,$assigncs_accH,$assigncs_accC   " >> CALC.cya
+echo 'tolerance:="$assigncs_accH,$assigncs_accH,$assigncs_accC"   ' >> CALC.cya
 
 echo 'command select_atoms                                      ' >> CALC.cya
 echo '  atom select "* - CZ ?H* @ARG - ?Z* @LYS"                ' >> CALC.cya
 echo 'randomseed  := 101                          # random number generator seed' >> CALC.cya
 
-echo "flya assignpeaks=$peaks" >> CALC.cya
+echo 'flya assignpeaks="$peaks"' >> CALC.cya
     """
 
     def update_setupCyana(self, new_cyana_path):
         # Shell script template with CYANA_HOME placeholder
 
-        script_template = """#!/bin/sh
+        script_template = '''#!/bin/sh
 
 # Set the CYANA environment (adjust the path according to your installation)
 alias cyana='{cyana_path}'
@@ -115,22 +115,17 @@ EOF
   fi
 done
 
-REMOVE_CSL_TAG="_nef_nmr_spectrum.chemical_shift_"
-
-if sed --version >/dev/null 2>&1; then
-    SED_CMD="sed -i"
-else
-    SED_CMD="sed -i ''"
-fi
+REMOVE_CSL_TAG="_nef_nmr_spectrum.chemical_shift_list"
 
 # Iterate over each PEAKLIST NEF file in the current directory
 for NEF_FILE in *_pkl_cyana.nef; do
+  sed -i '' "/$(printf '%q' "$REMOVE_CSL_TAG")/d" "$NEF_FILE"
   echo "Processing file: $file"
-  if [[ -s $file ]]; then
-    $SED_CMD "/^$REMOVE_CSL_TAG/d" "$NEF_FILE"
+#  if [[ -s $file ]]; then
+#    $SED_CMD "/^$REMOVE_CSL_TAG/d" "$NEF_FILE"
   # Extract the base filename without extension
   BASE_NAME=$(basename "$NEF_FILE" .nef)
-  fi
+#3  fi
   echo "------------1--"
   # Create the CALC.cya script for the current NEF file
 echo "------------2--"
@@ -174,10 +169,13 @@ EOF
 # Initialize a variable to store the concatenated string
 concatenated_peaks="peaks        := "
 
-# Iterate over each NEF file in the current directory
+# Iterate over each .peaks file in the current directory
 for PEAK_FILE in *.peaks; do
-  # Append the NEF file name to the concatenated string with a comma
-  concatenated_peaks+="$PEAK_FILE, "
+  # Check if the file exists (to handle cases with no matching files)
+  if [[ -f "$PEAK_FILE" ]]; then
+    # Strip the .peaks extension and append the name to the concatenated string with a comma
+    concatenated_peaks+="${{PEAK_FILE%.peaks}}, "
+  fi
 done
 
 # Remove the trailing comma and space
@@ -210,14 +208,14 @@ if [ -z "$SEQ_FILE" ]; then
   exit 1
 fi
 
-"""
+'''
 
 
         # Replace the placeholder {cyana_path} with the new CYANA path
         updated_script = script_template.format(cyana_path=new_cyana_path,
                                                 cyanaSettings = self.cyanaSettings
                                                 )
-        file = os.path.join(self._runPath, 'setupCyana.sh')
+        file = os.path.join(self._runPath, 'setupFlya.sh')
         # Save the updated script to setupCyana.sh
         with open(file, 'w') as f:
             f.write(updated_script)
@@ -225,7 +223,264 @@ fi
         # make the file executable
         os.chmod(file, 0o755)
 
-        print('Successfully saved the script as setupCyana.sh')
+        print('Successfully saved the script as setupFlya.sh')
+
+    def update_processFlya(self, new_cyana_path):
+        # Shell script template with CYANA_HOME placeholder
+        script_template = """#!/bin/bash
+
+set -euo pipefail  # Enable strict error handling: exit on errors, undefined variables, and pipeline failures
+
+# ---------------------------
+# Configuration Section
+# ---------------------------
+
+# Path to CYANA executable (customize as needed)
+CYANA_PATH="{cyana_path}"
+
+# Directory containing original NEF files
+ORIGINAL_DIR="."
+
+# Output directory with timestamp to prevent overwrites
+OUTPUT_DIR="NEF_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "${{OUTPUT_DIR}}"
+
+# Export variables needed in subshell processes
+export ORIGINAL_DIR
+
+# ---------------------------
+# Function Definitions
+# ---------------------------
+
+# Validate CYANA installation before proceeding
+validate_cyana_installation() {{
+    if [ ! -x "${{CYANA_PATH}}" ]; then
+        echo "ERROR: CYANA not found at ${{CYANA_PATH}}" >&2
+        echo "Please verify installation or update CYANA_PATH" >&2
+        exit 1
+    fi
+}}
+
+# Process NEF files to modify atom types and insert transfer blocks
+process_nef_file() {{
+    local NEF_FILE="$1"
+    local BASENAME=$(basename "${{NEF_FILE}}" .nef)
+
+    # ---------------------------
+    # File Path Configuration
+    # ---------------------------
+
+    # Derive original filename by removing experiment suffixes
+    local ORIG_BASENAME="${{BASENAME%_exp}}"
+    ORIG_BASENAME="${{ORIG_BASENAME%_asn}}"
+    local ORIG_FILE="${{ORIGINAL_DIR}}/${{ORIG_BASENAME}}.nef"
+
+    # Create modified filename by replacing 'cyana' with 'ccpn'
+    local MODIFIED_BASENAME="${{BASENAME//cyana/ccpn}}"
+    local OUTPUT_FILE="$(dirname "${{NEF_FILE}}")/${{MODIFIED_BASENAME}}.nef"
+
+    # ---------------------------
+    # Debug Information
+    # ---------------------------
+    echo "DEBUG: Input NEF File: ${{NEF_FILE}}"
+    echo "DEBUG: Original File: ${{ORIG_FILE}}"
+    echo "DEBUG: Output File: ${{OUTPUT_FILE}}"
+
+    # ---------------------------
+    # Temporary File Management
+    # ---------------------------
+    local TMP_FILE=$(mktemp)
+    local TRANSFER_BLOCK=$(mktemp)
+    # Ensure cleanup of temporary files on exit
+    trap "rm -f '${{TMP_FILE}}' '${{TRANSFER_BLOCK}}'" EXIT
+
+    # ---------------------------
+    # Transfer Block Extraction
+    # ---------------------------
+    if [ -f "${{ORIG_FILE}}" ]; then
+        echo "DEBUG: Extracting transfer block from ${{ORIG_FILE}}"
+
+        # Diagnostic: Show all transfer-related lines
+        echo "DEBUG: Scanning for transfer lines in ${{ORIG_FILE}}:"
+        grep "_nef_spectrum_dimension_transfer" "${{ORIG_FILE}}" | while read -r line; do
+            echo "DEBUG: Found Transfer Line: ${{line}}"
+        done
+
+        # AWK script to extract complete transfer blocks
+        awk '
+        # Capture loop blocks containing transfer information
+        /^[[:space:]]*loop_/ {{
+            in_loop = 1
+            has_transfer = 0
+            block = ""
+        }}
+
+        # Accumulate loop content and check for transfer lines
+        in_loop {{
+            block = block $0 "lin"
+            if ($0 ~ /_nef_spectrum_dimension_transfer\./) {{
+                has_transfer = 1
+                print "DEBUG [AWK]: Found transfer line: " $0 > "/dev/stderr"
+            }}
+        }}
+
+        # Finalize block capture at stop_ with transfer content
+        /^[[:space:]]*stop_/ && in_loop {{
+            if (has_transfer) {{
+                printf "%s", block
+                print "DEBUG [AWK]: Captured transfer block" > "/dev/stderr"
+            }}
+            in_loop = 0
+        }}
+        ' "${{ORIG_FILE}}" > "${{TRANSFER_BLOCK}}"
+
+        # Verify successful transfer block extraction
+        if [ -s "${{TRANSFER_BLOCK}}" ]; then
+            echo "DEBUG: Transfer block content:"
+            cat -v "${{TRANSFER_BLOCK}}"
+        else
+            echo "ERROR: No transfer block found in ${{ORIG_FILE}}" >&2
+            return 1
+        fi
+    else
+        echo "ERROR: Original file ${{ORIG_FILE}} not found!" >&2
+        return 1
+    fi
+
+    # ---------------------------
+    # NEF File Processing
+    # ---------------------------
+    echo "DEBUG: Processing NEF file..."
+    awk -v transfer_file="${{TRANSFER_BLOCK}}" '
+    BEGIN {{
+        # Load transfer block content into memory
+        transfer_content = ""
+        if (transfer_file != "") {{
+            while ((getline < transfer_file) > 0) {{
+                transfer_content = transfer_content $0 "\\n"
+            }}
+            close(transfer_file)
+        }}
+    }}
+
+    # Main processing logic
+    {{
+        # Detect dimension block start
+        if (/_nef_spectrum_dimension\.dimension_id/) {{
+            in_dim_block = 1
+        }}
+
+        # Modify atom type annotations in dimension blocks
+        if (in_dim_block && /ppm/) {{
+            if ($3 ~ /^H/) $3 = "1H"
+            else if ($3 ~ /^C/) $3 = "13C"
+            else if ($3 ~ /^N/) $3 = "15N"
+        }}
+
+        # Handle end of dimension block
+        if (/^[[:space:]]*stop_/ && in_dim_block) {{
+            print $0  # Print the stop_ line
+
+            # Insert transfer block if available
+            if (transfer_content != "") {{
+                print "\\n" transfer_content
+            }}
+
+            in_dim_block = 0
+            next  # Skip default processing for this line
+        }}
+
+        # Reset dimension block state for other stop_ lines
+        if (/^[[:space:]]*stop_/) {{
+            in_dim_block = 0
+        }}
+
+        # Default action: print the line
+        {{ print }}
+    }}
+    ' "${{NEF_FILE}}" > "${{TMP_FILE}}"
+
+    # ---------------------------
+    # Final Output Handling
+    # ---------------------------
+    if [ -s "${{TMP_FILE}}" ]; then
+        mv "${{TMP_FILE}}" "${{OUTPUT_FILE}}"
+        echo "SUCCESS: Created ${{OUTPUT_FILE}}"
+    else
+        echo "ERROR: Failed to process ${{NEF_FILE}}" >&2
+        return 1
+    fi
+}}
+
+# ---------------------------
+# Main Script Execution
+# ---------------------------
+
+# Validate CYANA installation first
+validate_cyana_installation
+
+# Process all peak files
+for PEAK_FILE in *_pkl_cyana_asn.peaks *_pkl_cyana_exp.peaks; do
+    # Skip iteration if no files match pattern
+    [ -e "${{PEAK_FILE}}" ] || continue
+
+    # Generate CYANA input files
+    BASE_NAME=$(basename "${{PEAK_FILE}}" .peaks)
+    CYA_SCRIPT="CALC_${{BASE_NAME}}.cya"
+    NEF_FILE="${{BASE_NAME}}.nef"
+
+    echo "Processing: ${{PEAK_FILE}} -> ${{NEF_FILE}}"
+
+    # Create CYANA execution script
+    cat <<EOF > "${{CYA_SCRIPT}}"
+read ${{BASE_NAME}}.peaks
+write ${{NEF_FILE}}
+exit
+EOF
+
+    # Execute CYANA and handle results
+    if ! "${{CYANA_PATH}}" < "${{CYA_SCRIPT}}"; then
+        echo "CYANA failed for ${{PEAK_FILE}}" >&2
+        rm -f "${{CYA_SCRIPT}}"
+        continue
+    fi
+
+    # Verify and move generated NEF file
+    if [ ! -f "${{NEF_FILE}}" ]; then
+        echo "ERROR: ${{NEF_FILE}} not generated!" >&2
+        continue
+    fi
+
+    mv "${{NEF_FILE}}" "${{OUTPUT_DIR}}/"
+    rm -f "${{CYA_SCRIPT}}"
+    echo "Successfully generated: ${{OUTPUT_DIR}}/${{NEF_FILE}}"
+done
+
+echo "ASN/EXP NEF generation complete. Results in: ${{OUTPUT_DIR}}"
+
+# Process all generated NEF files in parallel
+export -f process_nef_file
+find "${{OUTPUT_DIR}}" -name "*.nef" -print0 | xargs -0 -I{{}} bash -c 'process_nef_file "{{}}"'
+"""
+
+        seqCodes = [int(resi.sequenceCode) for resi in self.chain.residues]
+
+        minCode = min(seqCodes)
+        maxCode = max(seqCodes)
+
+        # Replace the placeholder {cyana_path} with the new CYANA path
+        updated_script = script_template.format(cyana_path=new_cyana_path,
+                                                minCode=str(minCode),
+                                                maxCode=str(maxCode))
+        file = os.path.join(self._runPath, 'processFlya.sh')
+        # Save the updated script to setupCyana.sh
+        with open(file, 'w') as f:
+            f.write(updated_script)
+
+        # make the file executable
+        os.chmod(file, 0o755)
+
+        print('Successfully saved the script as processFlya.sh')
 
     def setupCalculation(self, useTimeStamp) -> Path:
         """This sets up the xplor_nih structure calculation;
@@ -266,7 +521,7 @@ fi
             print(cy.cyanaSpectra)
             # self.nefInputPath.stem
 
-            fileName = 'nef_nmr_spectrum_' + cy.ccpnSpectra.name + '`' + str(pkl.serial) + '`' + '_pkl_ccpn.nef'
+            fileName = cy.ccpnSpectra.name +'_'+ str(pkl.serial) + '_pkl_ccpn.nef'
             print(fileName)
             pathOut = os.path.join(self._runPath, fileName)
             pidList = [self.chain.pid, pkl.pid ]#, pkl.chemicalShiftList.pid]
@@ -277,10 +532,8 @@ fi
                                    expandSelection=False, includeOrphans=True,
                                    pidList=pidList)
 
-            pathOut = os.path.join(self._runPath, 'nef_nmr_spectrum_' + cy.ccpnSpectra.name + '`' + str(
-                pkl.serial) + '`' + '_pkl_ccpn.nef')
-            pathNew = os.path.join(self._runPath, 'nef_nmr_spectrum_' + cy.ccpnSpectra.name + '`' + str(
-                pkl.serial) + '`' + '_pkl_cyana.nef')
+            pathNew = os.path.join(self._runPath, cy.ccpnSpectra.name +'_'+ str(
+                pkl.serial) + '_pkl_cyana.nef')
             #print(pathOut, pathNew)
             cyanaExpt = cy.cyanaSpectra['cyanaName']
             f = open(pathOut, 'r')
@@ -302,19 +555,24 @@ fi
                     loopName = line.strip().split('.')[0]
 
                 if (inLoop is True) and (loopName == '_nef_spectrum_dimension') and ('_nef' not in line) \
-                        and (len(line.strip()) > 10):
-                        # get axis dimension from nef line
-                        # eg 1  ppm  1H   800.13  4.277867347  10.39588241  circular  true  true
-                        # returns "1"
-                        axisDim = line.strip()[0]
+                        and (len(line.strip()) > 5):
+
+                        # First get axis dimension from nef line
+                        # eg 1  ppm  1H   800.13  4.27786  10.39588  circular  true  true
+                        # axisDim = 1
+
+                        nefAxis = line.strip().split()
+                        axisDim = int(nefAxis[0])
 
                         # get the replacement dimension name from cyanaSpectra Mapper
                         for key in cy.cyanaSpectra['dimensionTriples'].keys():
                             dimensionTriple = cy.cyanaSpectra['dimensionTriples'][key]
-                            if int(dimensionTriple[2]) == int(axisDim):
-                                temp = line.strip().split()
-                                temp[2] = cy.cyanaSpectra['dimensions'][key]
-                                line = "         " + "  ".join(temp)+'\n'
+                            # Reminder: Triples look like (1,'Hn',2)
+                            if int(dimensionTriple[2]) == axisDim:
+                                # change the axis dimension name
+                                nefAxis[2] = cy.cyanaSpectra['dimensions'][key]
+                                # rebuild the line with the new axis dimension name
+                                line = "         " + "  ".join(nefAxis)+'\n'
                                 continue
 
                 g.write(line)
@@ -322,6 +580,7 @@ fi
             f.close()
 
         self.update_setupCyana(self._cyanaPath)
+        self.update_processFlya(self._cyanaPath)
 
         return self._runPath
 
@@ -605,4 +864,5 @@ _nef_peak_restraint_links.sf_framecode  nef_peak_restraint_links\n"""
 # script goes here
 #
 {self._cyanaPath} < something
+
 """

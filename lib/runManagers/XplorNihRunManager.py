@@ -99,7 +99,10 @@ class XplorNihRunManager(RunManagerABC):
             info='The list of restraintList object used in the '
                  'structure calculation run'
             )
-
+    dihedralRestraints = V3ObjectList(default_value=[]).tag(
+                                    info='The list of dihedral restraint object used in the '
+                                         'structure calculation run'
+    )
     def __init__(self, project, **kwds):
         """
         :param project: the project instance
@@ -118,6 +121,8 @@ class XplorNihRunManager(RunManagerABC):
         self._xplorVersion = None
         self._xplorPath = None
         self.useMulticore = False
+
+        self.nefInputPath = 'input.nef'
 
         # default path and version to the one set in the preferences.
         _preferences = getPreferences()
@@ -969,6 +974,12 @@ $TALOSN -in ${{nefFilename}}.tab -np $numProcessors 2>&1
 
             for rl in self.restraintList:
                 _pidList.append(rl.pid)
+
+            if len(self.dihedralRestraints) > 0:
+                for rl in self.dihedralRestraints:
+                    _pidList.append(rl.pid)
+                # if dihedrals are already provided then talos not needed so need talos output nef (which ends _new)
+                self.nefInputPath = 'input_new.nef'
 
         if _nefPath == None:
             _nefPath = self.runPath / self.nefInputPath
